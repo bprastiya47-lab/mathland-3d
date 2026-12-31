@@ -133,7 +133,7 @@
     {
       "id": "badge_star_collector_15",
       "title": "Pengumpul 15 Bintang",
-      "description": "Mengumpulkan 15 bintang kemajuan (⭐) dari seluruh permainan.",
+      "description": "Mengumpulkan 15 bintang kemajuan dari seluruh permainan.",
       "category": "mastery",
       "psychology_pillar": "Intrinsic Competence Tracking",
       "condition": { "kind": "total_stars", "threshold": 15 },

@@ -133,7 +133,7 @@ func _play_correct_animation(answer_val: int, _eval_dict: Dictionary) -> void:
 	top_blk.position = Vector3(0.0, 3.6, 0.0)
 	_base_stack_root.add_child(top_blk)
 
-	_current_lbl.text = "%d + %d = %d ✓" % [_starting_val, answer_val, _target_val]
+	_current_lbl.text = "%d + %d = %d OK!" % [_starting_val, answer_val, _target_val]
 	var tw := create_tween()
 	tw.tween_property(top_blk, "position:y", final_y, 0.34).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	if _si0:

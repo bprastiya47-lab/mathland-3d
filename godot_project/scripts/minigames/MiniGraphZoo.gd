@@ -53,7 +53,7 @@ func _render_question(question: Dictionary) -> void:
 	var payload: Dictionary = question.get("payload", {})
 	var scale_val: int = maxi(int(payload.get("scale", 1)), 1)
 	var bars: Array = payload.get("bars", [])
-	_legend_lbl.text = "📊 Diagram Kebun Binatang (1 balok = %d hewan)" % scale_val
+	_legend_lbl.text = "Diagram Kebun Binatang (1 balok = %d hewan)" % scale_val
 
 	var count: int = bars.size()
 	for i in range(count):

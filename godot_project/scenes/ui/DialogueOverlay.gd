@@ -3,14 +3,16 @@ extends CanvasLayer
 ## Dual-Layer Story Dialogue Overlay for THE ZERO PARADOX.
 ##
 ## Features:
-## - Speaker badge (Si 0, Si 1, Si 9, Arsiparis, Penjaga Menara, Pedagang Pasar, Absolute Null).
+## - Cozy clay speaker badge (Si 0, Si 1, Si 9, Arsiparis, Penjaga Menara, Pedagang Pasar, Absolute Null).
 ## - `Singkat / Lengkap` mode toggle persisted via Rust (`GameManager.set_dialogue_mode`).
-## - 🔊 TTS speaker button (`AudioManager.speak_text`).
+## - SVG TTS speaker button (`AudioManager.speak_text`).
 ## - `Lanjut` & `Lewati` buttons + optional inline Act IV Moral Choice buttons or Launch Duel CTA.
 
 signal dialogue_finished(dialogue_key: String)
 signal moral_choice_selected(choice_slug: String)
 signal duel_requested(duel_id: String)
+
+const CozyUI = preload("res://scripts/ui/CozyUI.gd")
 
 var _dialogue_key: String = ""
 var _lines: Array = []
@@ -75,18 +77,18 @@ func _render_current_line() -> void:
 		return
 
 	var entry: Dictionary = _lines[_line_idx]
-	_speaker_lbl.text = "💬 %s" % String(entry.get("speaker", "Si 0"))
+	_speaker_lbl.text = String(entry.get("speaker", "Si 0"))
 	var text_str: String = String(
 		entry.get("full_text", "") if _is_full_mode else entry.get("short_text", "")
 	)
 	_body_lbl.text = text_str
-	_mode_btn.text = "📖 Mode: %s" % ("Lengkap" if _is_full_mode else "Singkat")
+	_mode_btn.text = "Mode: %s" % ("Lengkap" if _is_full_mode else "Singkat")
 
 	var is_last: bool = (_line_idx == _lines.size() - 1)
 	_moral_row.visible = is_last and _pending_moral_choice
 	_duel_btn.visible = is_last and not _pending_duel_id.is_empty() and not _pending_moral_choice
 	_next_btn.visible = not _moral_row.visible
-	_next_btn.text = "Selesai ✓" if is_last else "Lanjut →"
+	_next_btn.text = "Selesai" if is_last else "Lanjut"
 
 
 func _on_next_pressed() -> void:
@@ -110,7 +112,7 @@ func _on_moral_picked(choice_slug: String) -> void:
 		return
 	var resp: Dictionary = GameManager.make_act4_moral_choice(choice_slug)
 	if not bool(resp.get("ok", false)):
-		_body_lbl.text = "Koinmu belum cukup 20 🪙 untuk memperbaiki air mancur. Kamu bisa memilih 'Simpan Koin Dulu' atau main mini-game dulu!"
+		_body_lbl.text = "Koinmu belum cukup 20 Koin untuk memperbaiki air mancur. Kamu bisa memilih 'Simpan Koin Dulu' atau main mini-game dulu!"
 		return
 	moral_choice_selected.emit(choice_slug)
 	var next_key: String = String(resp.get("dialogue_key", "act4_moral_save"))
@@ -120,45 +122,49 @@ func _on_moral_picked(choice_slug: String) -> void:
 func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	panel.offset_left = 28
-	panel.offset_right = -28
-	panel.offset_top = -225
-	panel.offset_bottom = -18
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#FFFBEB")
-	style.border_color = Color("#7C3AED")
-	style.set_border_width_all(4)
-	style.set_corner_radius_all(20)
-	style.set_content_margin_all(18)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.offset_left = 36
+	panel.offset_right = -36
+	panel.offset_top = -238
+	panel.offset_bottom = -20
+	CozyUI.style_modal_card(panel, Color("#7C3AED"))
 	add_child(panel)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
 
-	# Header: Speaker + Mode Toggle + TTS + Skip
+	# Header: Speaker Badge + Mode Toggle + TTS + Skip
 	var hdr := HBoxContainer.new()
 	hdr.add_theme_constant_override("separation", 10)
+	hdr.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(hdr)
 
+	var spk_badge := PanelContainer.new()
+	spk_badge.add_theme_stylebox_override(
+		"panel",
+		CozyUI.make_pill_style(Color("#EDE9FE"), Color("#7C3AED"), 14, 14, 6, 2, 2)
+	)
+	hdr.add_child(spk_badge)
+
 	_speaker_lbl = Label.new()
-	_speaker_lbl.text = "💬 Si 0"
-	_speaker_lbl.add_theme_font_size_override("font_size", 22)
-	_speaker_lbl.add_theme_color_override("font_color", Color("#5B21B6"))
-	hdr.add_child(_speaker_lbl)
+	_speaker_lbl.text = "Si 0"
+	_speaker_lbl.add_theme_font_size_override("font_size", 19)
+	_speaker_lbl.add_theme_color_override("font_color", Color("#4C1D95"))
+	spk_badge.add_child(_speaker_lbl)
 
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(sp)
 
 	_mode_btn = Button.new()
-	_mode_btn.text = "📖 Mode: Singkat"
+	_mode_btn.text = "Mode: Singkat"
+	CozyUI.style_button(_mode_btn, "frosted", Color("#A78BFA"), "book", 16)
 	_mode_btn.pressed.connect(_on_toggle_mode_pressed)
 	hdr.add_child(_mode_btn)
 
 	var tts_btn := Button.new()
-	tts_btn.text = "🔊 Baca"
+	tts_btn.text = "Baca"
+	CozyUI.style_button(tts_btn, "accent", Color("#38BDF8"), "sound", 16)
 	tts_btn.pressed.connect(func() -> void:
 		if AudioManager:
 			AudioManager.speak_text(_body_lbl.text)
@@ -166,7 +172,8 @@ func _build_ui() -> void:
 	hdr.add_child(tts_btn)
 
 	_skip_btn = Button.new()
-	_skip_btn.text = "Lewati ⏭"
+	_skip_btn.text = "Lewati"
+	CozyUI.style_button(_skip_btn, "frosted")
 	_skip_btn.pressed.connect(close_dialogue)
 	hdr.add_child(_skip_btn)
 
@@ -174,7 +181,7 @@ func _build_ui() -> void:
 	_body_lbl = Label.new()
 	_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body_lbl.add_theme_font_size_override("font_size", 18)
+	_body_lbl.add_theme_font_size_override("font_size", 17)
 	_body_lbl.add_theme_color_override("font_color", Color("#1E293B"))
 	v.add_child(_body_lbl)
 
@@ -190,21 +197,24 @@ func _build_ui() -> void:
 	foot.add_child(_moral_row)
 
 	var repair_btn := Button.new()
-	repair_btn.text = "💧 Perbaiki Air Mancur (-20 🪙)"
-	repair_btn.custom_minimum_size = Vector2(240, 44)
+	repair_btn.text = "Perbaiki Air Mancur (-20 Koin)"
+	repair_btn.custom_minimum_size = Vector2(256, 44)
+	CozyUI.style_button(repair_btn, "accent", Color("#38BDF8"), "coin", 16)
 	repair_btn.pressed.connect(_on_moral_picked.bind("repair_fountain"))
 	_moral_row.add_child(repair_btn)
 
 	var save_btn := Button.new()
-	save_btn.text = "🪙 Simpan Koin Dulu"
+	save_btn.text = "Simpan Koin Dulu"
 	save_btn.custom_minimum_size = Vector2(200, 44)
+	CozyUI.style_button(save_btn, "cream", Color("#F59E0B"), "coin", 16)
 	save_btn.pressed.connect(_on_moral_picked.bind("save_for_goal"))
 	_moral_row.add_child(save_btn)
 
 	_duel_btn = Button.new()
-	_duel_btn.text = "⚔️ Mulai Duel Harmoni!"
+	_duel_btn.text = "Mulai Duel Harmoni!"
 	_duel_btn.custom_minimum_size = Vector2(220, 46)
 	_duel_btn.visible = false
+	CozyUI.style_button(_duel_btn, "primary", Color("#F59E0B"), "crystal", 18)
 	_duel_btn.pressed.connect(func() -> void:
 		var target_duel := _pending_duel_id
 		close_dialogue()
@@ -215,7 +225,8 @@ func _build_ui() -> void:
 	foot.add_child(_duel_btn)
 
 	_next_btn = Button.new()
-	_next_btn.text = "Lanjut →"
+	_next_btn.text = "Lanjut"
 	_next_btn.custom_minimum_size = Vector2(140, 46)
+	CozyUI.style_button(_next_btn, "primary", Color("#7C3AED"), "play", 16)
 	_next_btn.pressed.connect(_on_next_pressed)
 	foot.add_child(_next_btn)

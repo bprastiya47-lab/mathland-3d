@@ -3,7 +3,7 @@ extends CanvasLayer
 ## MathMart / Kios Si 0 — Shop, Daily Missions, and Achievement Badges Modal.
 ##
 ## Features:
-## - Dual Currency header: Stars (⭐ read-only progress) & Coins (🪙 spendable).
+## - Dual Currency header: Stars (read-only progress) & Coins (spendable) with crisp SVG icons.
 ## - 4 Shop Categories loaded from `mathmart_catalog.json` via Rust (`GameManager.get_shop_catalog()`).
 ## - Daily Missions (3 active slots) & 10 Achievement Badges from `missions_and_badges.json`.
 ## - Strict anti-minus validation through `rust_core` (`economy.rs`).
@@ -12,20 +12,22 @@ extends CanvasLayer
 
 signal closed
 
+const CozyUI = preload("res://scripts/ui/CozyUI.gd")
+
 const CATEGORY_TABS: Array[Dictionary] = [
-	{"key": "si0_accessory", "label": "🎩 Aksesori Si 0"},
-	{"key": "district_decoration", "label": "🏝️ Dekorasi Distrik"},
-	{"key": "floating_companion", "label": "🦋 Pendamping"},
-	{"key": "parent_teacher_voucher", "label": "🎟️ Voucher Ortu/Guru"},
-	{"key": "missions", "label": "📋 Misi Harian"},
-	{"key": "badges", "label": "🏅 Lencana"},
+	{"key": "si0_accessory", "label": "Aksesori Si 0", "icon": "star"},
+	{"key": "district_decoration", "label": "Dekorasi", "icon": "home"},
+	{"key": "floating_companion", "label": "Pendamping", "icon": "crystal"},
+	{"key": "parent_teacher_voucher", "label": "Voucher", "icon": "shop"},
+	{"key": "missions", "label": "Misi Harian", "icon": "quest"},
+	{"key": "badges", "label": "Lencana", "icon": "check"},
 ]
 
 const TIER_LABELS: Dictionary = {
-	"quick_win": "Cepat · ~1 sesi",
-	"short_term_goal": "Menabung · ~2 sesi",
-	"medium_savings_goal": "Target Sedang · ~3 sesi",
-	"grand_milestone": "Hadiah Besar! · 5+ sesi",
+	"quick_win": "Cepat - 1 sesi",
+	"short_term_goal": "Menabung - 2 sesi",
+	"medium_savings_goal": "Target Sedang - 3 sesi",
+	"grand_milestone": "Hadiah Besar! - 5+ sesi",
 }
 
 var _active_tab: String = "si0_accessory"
@@ -68,23 +70,17 @@ func _build_ui() -> void:
 	var backdrop := ColorRect.new()
 	backdrop.name = "Backdrop"
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.08, 0.09, 0.18, 0.72)
+	backdrop.color = Color(0.06, 0.08, 0.16, 0.72)
 	add_child(backdrop)
 
 	var panel := PanelContainer.new()
 	panel.name = "ModalPanel"
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -460
-	panel.offset_right = 460
-	panel.offset_top = -300
-	panel.offset_bottom = 300
-	var p_style := StyleBoxFlat.new()
-	p_style.bg_color = Color("#FFFBEB")
-	p_style.border_color = Color("#FB923C")
-	p_style.set_border_width_all(4)
-	p_style.set_corner_radius_all(20)
-	p_style.set_content_margin_all(18)
-	panel.add_theme_stylebox_override("panel", p_style)
+	panel.offset_left = -475
+	panel.offset_right = 475
+	panel.offset_top = -310
+	panel.offset_bottom = 310
+	CozyUI.style_modal_card(panel, Color("#FB923C"))
 	backdrop.add_child(panel)
 
 	var root_v := VBoxContainer.new()
@@ -93,12 +89,19 @@ func _build_ui() -> void:
 
 	# Header Row
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 14)
+	header.add_theme_constant_override("separation", 10)
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
 	root_v.add_child(header)
 
+	var shop_icon := TextureRect.new()
+	shop_icon.texture = CozyUI.get_icon("shop", 28)
+	shop_icon.custom_minimum_size = Vector2(28, 28)
+	shop_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	header.add_child(shop_icon)
+
 	var title_lbl := Label.new()
-	title_lbl.text = "🏪 MathMart — Kios Si 0"
-	title_lbl.add_theme_font_size_override("font_size", 26)
+	title_lbl.text = "MathMart - Kios Si 0"
+	title_lbl.add_theme_font_size_override("font_size", 24)
 	title_lbl.add_theme_color_override("font_color", Color("#7C2D12"))
 	header.add_child(title_lbl)
 
@@ -106,21 +109,18 @@ func _build_ui() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
 
-	_stars_lbl = Label.new()
-	_stars_lbl.text = "⭐ 0 (Progres)"
-	_stars_lbl.add_theme_font_size_override("font_size", 18)
-	_stars_lbl.add_theme_color_override("font_color", Color("#B45309"))
-	header.add_child(_stars_lbl)
+	var star_pill: Dictionary = CozyUI.make_stat_pill("star", "0 Bintang", Color("#FDE047"))
+	header.add_child(star_pill["panel"])
+	_stars_lbl = star_pill["label"]
 
-	_coins_lbl = Label.new()
-	_coins_lbl.text = "🪙 0 Koin"
-	_coins_lbl.add_theme_font_size_override("font_size", 20)
-	_coins_lbl.add_theme_color_override("font_color", Color("#047857"))
-	header.add_child(_coins_lbl)
+	var coin_pill: Dictionary = CozyUI.make_stat_pill("coin", "0 Koin", Color("#FBBF24"))
+	header.add_child(coin_pill["panel"])
+	_coins_lbl = coin_pill["label"]
 
 	var close_btn := Button.new()
-	close_btn.text = "✕ Tutup"
-	close_btn.custom_minimum_size = Vector2(96, 40)
+	close_btn.text = "Tutup"
+	close_btn.custom_minimum_size = Vector2(92, 40)
+	CozyUI.style_button(close_btn, "frosted")
 	close_btn.pressed.connect(close_modal)
 	header.add_child(close_btn)
 
@@ -135,16 +135,26 @@ func _build_ui() -> void:
 		btn.text = String(tab["label"])
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 40)
+		btn.add_theme_font_size_override("font_size", 13)
+		CozyUI.style_button(btn, "frosted", Color("#F59E0B"), String(tab["icon"]), 16)
 		btn.pressed.connect(_select_tab.bind(key))
 		tabs_row.add_child(btn)
 		_tab_buttons[key] = btn
 
 	# Gentle Feedback Banner
+	var fb_panel := PanelContainer.new()
+	fb_panel.add_theme_stylebox_override(
+		"panel",
+		CozyUI.make_pill_style(Color("#FEF3C7"), Color("#F59E0B"), 14, 14, 8, 1, 2)
+	)
+	root_v.add_child(fb_panel)
+
 	_feedback_lbl = Label.new()
-	_feedback_lbl.text = "Bintang (⭐) adalah tanda kemajuanmu dan tidak pernah berkurang. Gunakan Koin (🪙) di MathMart!"
+	_feedback_lbl.text = "Bintang adalah tanda kemajuanmu dan tidak pernah berkurang. Gunakan Koin di MathMart!"
 	_feedback_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_feedback_lbl.add_theme_color_override("font_color", Color("#334155"))
-	root_v.add_child(_feedback_lbl)
+	_feedback_lbl.add_theme_font_size_override("font_size", 14)
+	_feedback_lbl.add_theme_color_override("font_color", Color("#78350F"))
+	fb_panel.add_child(_feedback_lbl)
 
 	# Scrollable Content List
 	var scroll := ScrollContainer.new()
@@ -171,12 +181,21 @@ func _refresh_all() -> void:
 	var snap: Dictionary = GameManager.get_economy_snapshot()
 	var stars: int = int(snap.get("total_stars", 0))
 	var coins: int = int(snap.get("coins", 0))
-	_stars_lbl.text = "⭐ %d (Progres)" % stars
-	_coins_lbl.text = "🪙 %d Koin" % coins
+	_stars_lbl.text = "%d Bintang" % stars
+	_coins_lbl.text = "%d Koin" % coins
 
-	for key in _tab_buttons.keys():
+	for tab in CATEGORY_TABS:
+		var key: String = String(tab["key"])
 		var btn: Button = _tab_buttons[key]
-		btn.disabled = (String(key) == _active_tab)
+		var is_active: bool = (key == _active_tab)
+		btn.disabled = is_active
+		CozyUI.style_button(
+			btn,
+			"primary" if is_active else "frosted",
+			Color("#F59E0B"),
+			String(tab["icon"]),
+			16
+		)
 
 	for child in _content_vbox.get_children():
 		child.queue_free()
@@ -210,8 +229,8 @@ func _populate_shop_category(category_key: String, snap: Dictionary) -> void:
 		var is_consumable: bool = bool(item.get("is_consumable", false))
 		var is_owned: bool = owned.has(item_id)
 		var is_equipped: bool = (
-			String(loadout.get("si0_accessory", "")) == item_id
-			or String(loadout.get("floating_companion", "")) == item_id
+			str(loadout.get("si0_accessory", "")) == item_id
+			or str(loadout.get("floating_companion", "")) == item_id
 			or placed.has(item_id)
 		)
 
@@ -220,6 +239,7 @@ func _populate_shop_category(category_key: String, snap: Dictionary) -> void:
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(row)
 
 		var info_v := VBoxContainer.new()
@@ -235,28 +255,43 @@ func _populate_shop_category(category_key: String, snap: Dictionary) -> void:
 
 		var title := Label.new()
 		title.text = "%s   [%s]" % [name_text, tier_tag]
-		title.add_theme_font_size_override("font_size", 17)
+		title.add_theme_font_size_override("font_size", 16)
 		title.add_theme_color_override("font_color", Color("#1E293B"))
 		info_v.add_child(title)
 
 		var desc := Label.new()
 		desc.text = String(item.get("description", ""))
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.add_theme_font_size_override("font_size", 13)
 		desc.add_theme_color_override("font_color", Color("#475569"))
 		info_v.add_child(desc)
 
 		# Action button
 		var action_btn := Button.new()
-		action_btn.custom_minimum_size = Vector2(168, 44)
+		action_btn.custom_minimum_size = Vector2(174, 44)
 		if is_owned and not is_consumable:
-			action_btn.text = "✓ Terpasang" if is_equipped else "Pasang di 3D"
+			action_btn.text = "Terpasang" if is_equipped else "Pasang di 3D"
+			CozyUI.style_button(
+				action_btn,
+				"accent" if is_equipped else "cream",
+				Color("#4ADE80"),
+				"check" if is_equipped else "play",
+				16
+			)
 			action_btn.pressed.connect(func() -> void:
 				GameManager.equip_shop_item(item_id)
 			)
 		else:
-			action_btn.text = "Beli · 🪙 %d" % price
+			action_btn.text = "Beli - %d Koin" % price
+			CozyUI.style_button(
+				action_btn,
+				"primary" if coins >= price else "frosted",
+				Color("#F59E0B"),
+				"coin",
+				16
+			)
 			if coins < price:
-				action_btn.tooltip_text = "Kurang %d koin lagi — ayo menabung!" % (price - coins)
+				action_btn.tooltip_text = "Kurang %d koin lagi - ayo menabung!" % (price - coins)
 			action_btn.pressed.connect(func() -> void:
 				GameManager.purchase_shop_item(item_id)
 			)
@@ -266,20 +301,22 @@ func _populate_shop_category(category_key: String, snap: Dictionary) -> void:
 	if category_key == "parent_teacher_voucher" and not voucher_codes.is_empty():
 		var hdr := Label.new()
 		hdr.text = "Kode Voucher Aktif (Tunjukkan ke Orang Tua / Guru):"
-		hdr.add_theme_font_size_override("font_size", 16)
+		hdr.add_theme_font_size_override("font_size", 15)
 		hdr.add_theme_color_override("font_color", Color("#9A3412"))
 		_content_vbox.add_child(hdr)
 
 		for rec in voucher_codes:
 			if rec is Dictionary:
+				var v_card := _make_card_panel(Color("#ECFDF5"), Color("#34D399"))
+				_content_vbox.add_child(v_card)
 				var v_lbl := Label.new()
-				v_lbl.text = "🎟️ %s — Kode: %s (Tanggal: %s)" % [
+				v_lbl.text = "%s - Kode: %s (Tanggal: %s)" % [
 					String(rec.get("item_name", "")),
 					String(rec.get("code", "")),
 					String(rec.get("issued_date", "")),
 				]
-				v_lbl.add_theme_color_override("font_color", Color("#0F766E"))
-				_content_vbox.add_child(v_lbl)
+				v_lbl.add_theme_color_override("font_color", Color("#065F46"))
+				v_card.add_child(v_lbl)
 
 
 func _populate_missions(snap: Dictionary) -> void:
@@ -299,6 +336,7 @@ func _populate_missions(snap: Dictionary) -> void:
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(row)
 
 		var info_v := VBoxContainer.new()
@@ -307,12 +345,13 @@ func _populate_missions(snap: Dictionary) -> void:
 
 		var title := Label.new()
 		title.text = "%s (%d/%d)" % [String(m.get("title", "")), progress, target]
-		title.add_theme_font_size_override("font_size", 17)
+		title.add_theme_font_size_override("font_size", 16)
 		title.add_theme_color_override("font_color", Color("#1E293B"))
 		info_v.add_child(title)
 
 		var desc := Label.new()
 		desc.text = String(m.get("description", ""))
+		desc.add_theme_font_size_override("font_size", 13)
 		desc.add_theme_color_override("font_color", Color("#475569"))
 		info_v.add_child(desc)
 
@@ -324,17 +363,20 @@ func _populate_missions(snap: Dictionary) -> void:
 		info_v.add_child(bar)
 
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(150, 44)
+		btn.custom_minimum_size = Vector2(160, 44)
 		if claimed:
-			btn.text = "✓ Diklaim"
+			btn.text = "Diklaim"
+			CozyUI.style_button(btn, "frosted", Color("#94A3B8"), "check", 16)
 			btn.disabled = true
 		elif progress >= target:
-			btn.text = "Klaim +🪙 %d" % reward
+			btn.text = "Klaim +%d Koin" % reward
+			CozyUI.style_button(btn, "primary", Color("#F59E0B"), "coin", 16)
 			btn.pressed.connect(func() -> void:
 				GameManager.claim_daily_mission(m_id)
 			)
 		else:
-			btn.text = "Hadiah 🪙 %d" % reward
+			btn.text = "Hadiah %d Koin" % reward
+			CozyUI.style_button(btn, "frosted", Color("#94A3B8"), "coin", 16)
 			btn.disabled = true
 		row.add_child(btn)
 
@@ -347,38 +389,47 @@ func _populate_badges(snap: Dictionary) -> void:
 		var b: Dictionary = raw_b
 		var unlocked: bool = bool(b.get("unlocked", false))
 
-		var card := _make_card_panel(Color("#FEF3C7") if unlocked else Color("#F1F5F9"))
+		var card := _make_card_panel(
+			Color("#FEF3C7") if unlocked else Color("#F1F5F9"),
+			Color("#F59E0B") if unlocked else Color("#CBD5E1")
+		)
 		_content_vbox.add_child(card)
 
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		card.add_child(row)
+
+		var icon_r := TextureRect.new()
+		icon_r.texture = CozyUI.get_icon("check" if unlocked else "lock", 24)
+		icon_r.custom_minimum_size = Vector2(24, 24)
+		icon_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon_r)
+
 		var info_v := VBoxContainer.new()
-		card.add_child(info_v)
+		info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info_v)
 
 		var title := Label.new()
-		title.text = "%s %s (+🪙 %d)" % [
-			"🏅" if unlocked else "🔒",
+		title.text = "%s (+%d Koin)" % [
 			String(b.get("title", "")),
 			int(b.get("bonus_coins", 0)),
 		]
-		title.add_theme_font_size_override("font_size", 17)
+		title.add_theme_font_size_override("font_size", 16)
 		title.add_theme_color_override("font_color", Color("#1E293B") if unlocked else Color("#64748B"))
 		info_v.add_child(title)
 
 		var desc := Label.new()
 		desc.text = String(b.get("description", ""))
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.add_theme_font_size_override("font_size", 13)
 		desc.add_theme_color_override("font_color", Color("#475569"))
 		info_v.add_child(desc)
 
 
-func _make_card_panel(bg: Color = Color("#FFFFFF")) -> PanelContainer:
+func _make_card_panel(bg: Color = Color("#FFFFFF"), border: Color = Color("#E2E8F0")) -> PanelContainer:
 	var card := PanelContainer.new()
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = Color("#E2E8F0")
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(12)
-	s.set_content_margin_all(12)
-	card.add_theme_stylebox_override("panel", s)
+	card.add_theme_stylebox_override("panel", CozyUI.make_pill_style(bg, border, 16, 14, 12, 2, 4))
 	return card
 
 
@@ -411,7 +462,7 @@ func _on_shop_action_completed(action: String, response: Dictionary) -> void:
 		var code: String = String(err.get("code", ""))
 		if code == "insufficient_coins":
 			var need: int = int(err.get("required", 0)) - int(err.get("available", 0))
-			_feedback_lbl.text = "Koinmu belum cukup (kurang %d 🪙 lagi). Yuk main & menabung bersama Si 0!" % need
+			_feedback_lbl.text = "Koinmu belum cukup (kurang %d Koin lagi). Yuk main & menabung bersama Si 0!" % need
 		else:
 			_feedback_lbl.text = "Transaksi belum bisa dilakukan saat ini."
 	_refresh_all()

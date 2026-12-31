@@ -4,6 +4,8 @@ extends CanvasLayer
 
 signal closed
 
+const CozyUI = preload("res://scripts/ui/CozyUI.gd")
+
 var _active_tab: String = "main"
 var _main_tab_btn: Button
 var _side_tab_btn: Button
@@ -35,8 +37,11 @@ func close_quests() -> void:
 func _refresh() -> void:
 	if GameManager == null:
 		return
-	_main_tab_btn.disabled = (_active_tab == "main")
-	_side_tab_btn.disabled = (_active_tab == "side")
+	var is_main: bool = (_active_tab == "main")
+	_main_tab_btn.disabled = is_main
+	_side_tab_btn.disabled = not is_main
+	CozyUI.style_button(_main_tab_btn, "primary" if is_main else "frosted", Color("#22C55E"), "star", 16)
+	CozyUI.style_button(_side_tab_btn, "primary" if not is_main else "frosted", Color("#38BDF8"), "quest", 16)
 
 	for c in _list_vbox.get_children():
 		c.queue_free()
@@ -59,33 +64,43 @@ func _refresh() -> void:
 		var claimed: bool = bool(q.get("reward_claimed", false))
 
 		var card := PanelContainer.new()
-		var cs := StyleBoxFlat.new()
-		cs.bg_color = Color("#FFFFFF") if status != "locked" else Color("#F1F5F9")
-		cs.border_color = Color("#4ADE80") if status == "completed" else (Color("#38BDF8") if status == "active" else Color("#CBD5E1"))
-		cs.set_border_width_all(2)
-		cs.set_corner_radius_all(12)
-		cs.set_content_margin_all(12)
-		card.add_theme_stylebox_override("panel", cs)
+		var border_col := Color("#4ADE80") if status == "completed" else (Color("#38BDF8") if status == "active" else Color("#CBD5E1"))
+		card.add_theme_stylebox_override(
+			"panel",
+			CozyUI.make_pill_style(
+				Color("#FFFFFF") if status != "locked" else Color("#F1F5F9"),
+				border_col,
+				15, 14, 12, 2, 4
+			)
+		)
 		_list_vbox.add_child(card)
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(row)
+
+		var status_icon := TextureRect.new()
+		var icon_key := "check" if status == "completed" else ("play" if status == "active" else "lock")
+		status_icon.texture = CozyUI.get_icon(icon_key, 22)
+		status_icon.custom_minimum_size = Vector2(22, 22)
+		status_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(status_icon)
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
 
-		var badge := "✓" if status == "completed" else ("▶" if status == "active" else "🔒")
 		var title := Label.new()
-		title.text = "%s %s (%d/%d)" % [badge, String(q.get("title", q_id)), progress, target]
-		title.add_theme_font_size_override("font_size", 17)
+		title.text = "%s (%d/%d)" % [String(q.get("title", q_id)), progress, target]
+		title.add_theme_font_size_override("font_size", 16)
 		title.add_theme_color_override("font_color", Color("#0F172A") if status != "locked" else Color("#64748B"))
 		info.add_child(title)
 
 		var desc := Label.new()
 		desc.text = String(q.get("description", ""))
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.add_theme_font_size_override("font_size", 13)
 		desc.add_theme_color_override("font_color", Color("#475569"))
 		info.add_child(desc)
 
@@ -97,23 +112,27 @@ func _refresh() -> void:
 		info.add_child(bar)
 
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(160, 44)
+		btn.custom_minimum_size = Vector2(166, 44)
 		if claimed:
-			btn.text = "✓ Diklaim"
+			btn.text = "Diklaim"
+			CozyUI.style_button(btn, "frosted", Color("#94A3B8"), "check", 16)
 			btn.disabled = true
 		elif status == "completed":
-			btn.text = "Klaim +🪙 %d" % reward
+			btn.text = "Klaim +%d Koin" % reward
+			CozyUI.style_button(btn, "primary", Color("#F59E0B"), "coin", 16)
 			btn.pressed.connect(func() -> void:
 				var res := GameManager.claim_quest_reward(q_id)
 				if bool(res.get("ok", false)):
-					_feedback_lbl.text = "Hore! Hadiah Quest +%d koin berhasil diklaim!" % reward
+					_feedback_lbl.text = "Hore! Hadiah Quest +%d Koin berhasil diklaim!" % reward
 				_refresh()
 			)
 		elif status == "active":
-			btn.text = "Hadiah 🪙 %d" % reward
+			btn.text = "Hadiah %d Koin" % reward
+			CozyUI.style_button(btn, "frosted", Color("#94A3B8"), "coin", 16)
 			btn.disabled = true
 		else:
 			btn.text = "Terkunci"
+			CozyUI.style_button(btn, "frosted", Color("#94A3B8"), "lock", 16)
 			btn.disabled = true
 		row.add_child(btn)
 
@@ -121,22 +140,16 @@ func _refresh() -> void:
 func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.08, 0.08, 0.18, 0.72)
+	bg.color = Color(0.06, 0.08, 0.16, 0.72)
 	add_child(bg)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -440
-	panel.offset_right = 440
-	panel.offset_top = -280
-	panel.offset_bottom = 280
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color("#FFFBEB")
-	st.border_color = Color("#4ADE80")
-	st.set_border_width_all(4)
-	st.set_corner_radius_all(20)
-	st.set_content_margin_all(18)
-	panel.add_theme_stylebox_override("panel", st)
+	panel.offset_left = -450
+	panel.offset_right = 450
+	panel.offset_top = -290
+	panel.offset_bottom = 290
+	CozyUI.style_modal_card(panel, Color("#4ADE80"))
 	bg.add_child(panel)
 
 	var v := VBoxContainer.new()
@@ -144,11 +157,19 @@ func _build_ui() -> void:
 	panel.add_child(v)
 
 	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 10)
+	hdr.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(hdr)
 
+	var q_icon := TextureRect.new()
+	q_icon.texture = CozyUI.get_icon("quest", 26)
+	q_icon.custom_minimum_size = Vector2(26, 26)
+	q_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hdr.add_child(q_icon)
+
 	var title := Label.new()
-	title.text = "📜 Daftar Quest — Kronik Pulau MathLand"
-	title.add_theme_font_size_override("font_size", 24)
+	title.text = "Daftar Quest - Kronik Pulau MathLand"
+	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color("#065F46"))
 	hdr.add_child(title)
 
@@ -157,7 +178,8 @@ func _build_ui() -> void:
 	hdr.add_child(sp)
 
 	var close_btn := Button.new()
-	close_btn.text = "✕ Tutup"
+	close_btn.text = "Tutup"
+	CozyUI.style_button(close_btn, "frosted")
 	close_btn.pressed.connect(close_quests)
 	hdr.add_child(close_btn)
 
@@ -166,7 +188,7 @@ func _build_ui() -> void:
 	v.add_child(tabs)
 
 	_main_tab_btn = Button.new()
-	_main_tab_btn.text = "⭐ Main Quest (Cerita Utama)"
+	_main_tab_btn.text = "Main Quest (Cerita Utama)"
 	_main_tab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_main_tab_btn.pressed.connect(func() -> void:
 		_active_tab = "main"
@@ -175,7 +197,7 @@ func _build_ui() -> void:
 	tabs.add_child(_main_tab_btn)
 
 	_side_tab_btn = Button.new()
-	_side_tab_btn.text = "🧭 Side Quest (8 Misi Sampingan)"
+	_side_tab_btn.text = "Side Quest (8 Misi Sampingan)"
 	_side_tab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_side_tab_btn.pressed.connect(func() -> void:
 		_active_tab = "side"
@@ -183,10 +205,18 @@ func _build_ui() -> void:
 	)
 	tabs.add_child(_side_tab_btn)
 
+	var fb_card := PanelContainer.new()
+	fb_card.add_theme_stylebox_override(
+		"panel",
+		CozyUI.make_pill_style(Color("#ECFDF5"), Color("#34D399"), 12, 12, 6, 1, 2)
+	)
+	v.add_child(fb_card)
+
 	_feedback_lbl = Label.new()
 	_feedback_lbl.text = "Selesaikan Quest untuk mendapat koin tambahan & Catatan Kronik!"
-	_feedback_lbl.add_theme_color_override("font_color", Color("#334155"))
-	v.add_child(_feedback_lbl)
+	_feedback_lbl.add_theme_font_size_override("font_size", 14)
+	_feedback_lbl.add_theme_color_override("font_color", Color("#065F46"))
+	fb_card.add_child(_feedback_lbl)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

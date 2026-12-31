@@ -81,7 +81,7 @@ func _build_stage() -> void:
 func _render_question(question: Dictionary) -> void:
 	var payload: Dictionary = question.get("payload", {})
 	var clues: Array = payload.get("clues", [])
-	var lines: Array[String] = ["🔐 Kode Brankas:"]
+	var lines: Array[String] = ["Kode Brankas:"]
 	for c in clues:
 		lines.append(String(c))
 	_clue_board.text = "\n".join(lines)

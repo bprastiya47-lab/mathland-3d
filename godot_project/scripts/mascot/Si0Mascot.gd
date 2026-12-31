@@ -198,17 +198,37 @@ func _build_procedural_si0() -> void:
 	_visual_root.position = Vector3(0.0, _base_visual_y, 0.0)
 	add_child(_visual_root)
 
-	# 1. Thick rounded torus body (#FFFBEB matte wooden toy)
+	# Soft ground contact shadow disc grounding Si 0 visually
+	var contact_shadow := MeshInstance3D.new()
+	contact_shadow.name = "GroundContactShadow"
+	var sh_cyl := CylinderMesh.new()
+	sh_cyl.top_radius = 0.56
+	sh_cyl.bottom_radius = 0.56
+	sh_cyl.height = 0.02
+	sh_cyl.radial_segments = 24
+	contact_shadow.mesh = sh_cyl
+	var sh_mat := StandardMaterial3D.new()
+	sh_mat.albedo_color = Color(0.06, 0.08, 0.16, 0.34)
+	sh_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sh_mat.roughness = 1.0
+	contact_shadow.material_override = sh_mat
+	contact_shadow.position = Vector3(0.0, 0.02, 0.0)
+	add_child(contact_shadow)
+
+	# 1. Smooth high-segment thick rounded torus body (#FFFBEB cozy matte clay)
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.24
-	torus.outer_radius = 0.58
-	torus.rings = 28
-	torus.ring_segments = 18
+	torus.inner_radius = 0.23
+	torus.outer_radius = 0.59
+	torus.rings = 48
+	torus.ring_segments = 28
 
 	_body_material = StandardMaterial3D.new()
 	_body_material.albedo_color = BODY_COLOR
-	_body_material.roughness = 0.72
+	_body_material.roughness = 0.78
 	_body_material.metallic = 0.0
+	_body_material.rim_enabled = true
+	_body_material.rim = 0.35
+	_body_material.rim_tint = 0.45
 	_body_material.emission = NIGHT_GLOW_COLOR
 	_body_material.emission_enabled = false
 	_body_material.emission_energy_multiplier = 0.0
@@ -222,25 +242,48 @@ func _build_procedural_si0() -> void:
 	_body_mesh.scale = Vector3(0.90, 1.0, 1.12)
 	_visual_root.add_child(_body_mesh)
 
-	# 2. Expressive minimal eyes
+	# 2. Glossy expressive eyes with crisp white catchlight dots
 	var eye_mat := StandardMaterial3D.new()
 	eye_mat.albedo_color = EYE_COLOR
-	eye_mat.roughness = 0.25
+	eye_mat.roughness = 0.12
+	eye_mat.metallic_specular = 0.9
+
+	var catch_mat := StandardMaterial3D.new()
+	catch_mat.albedo_color = Color("#FFFFFF")
+	catch_mat.emission_enabled = true
+	catch_mat.emission = Color("#FFFFFF")
+	catch_mat.emission_energy_multiplier = 1.2
 
 	var eye_sphere := SphereMesh.new()
-	eye_sphere.radius = 0.055
-	eye_sphere.height = 0.11
+	eye_sphere.radius = 0.060
+	eye_sphere.height = 0.12
+	eye_sphere.radial_segments = 16
+	eye_sphere.rings = 10
+
+	var catch_sphere := SphereMesh.new()
+	catch_sphere.radius = 0.020
+	catch_sphere.height = 0.04
 
 	_left_eye = MeshInstance3D.new()
 	_left_eye.mesh = eye_sphere
 	_left_eye.material_override = eye_mat
-	_left_eye.position = Vector3(-0.15, 0.36, 0.18)
+	_left_eye.position = Vector3(-0.15, 0.37, 0.185)
+	var left_catch := MeshInstance3D.new()
+	left_catch.mesh = catch_sphere
+	left_catch.material_override = catch_mat
+	left_catch.position = Vector3(0.022, 0.024, 0.046)
+	_left_eye.add_child(left_catch)
 	_visual_root.add_child(_left_eye)
 
 	_right_eye = MeshInstance3D.new()
 	_right_eye.mesh = eye_sphere
 	_right_eye.material_override = eye_mat
-	_right_eye.position = Vector3(0.15, 0.36, 0.18)
+	_right_eye.position = Vector3(0.15, 0.37, 0.185)
+	var right_catch := MeshInstance3D.new()
+	right_catch.mesh = catch_sphere
+	right_catch.material_override = catch_mat
+	right_catch.position = Vector3(0.022, 0.024, 0.046)
+	_right_eye.add_child(right_catch)
 	_visual_root.add_child(_right_eye)
 
 	# 3. Rosy wooden-toy cheeks
@@ -358,12 +401,15 @@ func _update_idle_motion(_delta: float) -> void:
 	if _is_jumping:
 		return
 
-	# Gentle floating when happy/celebrating; warm breathing bob otherwise
+	# Gentle floating when happy/celebrating; cozy squash-and-stretch breathing otherwise
 	var is_floating: bool = current_mood == "happy" or current_mood == "celebrate"
 	var amp: float = hover_amplitude if is_floating else 0.035
 	var spd: float = hover_speed if is_floating else 1.8
 	var extra_lift: float = 0.18 if is_floating else 0.0
 	_visual_root.position.y = _base_visual_y + extra_lift + sin(_time_accum * spd) * amp
+
+	var breath: float = sin(_time_accum * 2.2) * 0.032
+	_visual_root.scale = Vector3(1.0 - breath, 1.0 + breath * 1.15, 1.0 - breath)
 
 	# Subtle playful sway
 	if not (_roll_tween and _roll_tween.is_valid()):

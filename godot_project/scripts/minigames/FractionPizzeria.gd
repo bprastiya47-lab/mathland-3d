@@ -39,7 +39,7 @@ func _build_stage() -> void:
 	add_child(_pizza_root)
 
 	_pizza_lbl = Label3D.new()
-	_pizza_lbl.text = "🍕 Pecahan Pizza"
+	_pizza_lbl.text = "Pecahan Pizza"
 	_pizza_lbl.font_size = 56
 	_pizza_lbl.modulate = Color("#7C2D12")
 	_pizza_lbl.outline_modulate = Color("#FFFBEB")
@@ -57,7 +57,7 @@ func _render_question(question: Dictionary) -> void:
 	var payload: Dictionary = question.get("payload", {})
 	var num: int = int(payload.get("numerator", 1))
 	var den: int = maxi(int(payload.get("denominator", 2)), 1)
-	_pizza_lbl.text = "🍕 %d potong bertoping dari %d total potong = ?" % [num, den]
+	_pizza_lbl.text = "%d potong bertoping dari %d total potong = ?" % [num, den]
 
 	# Build `den` radial pizza slices; first `num` slices have rich coral topping and lift slightly!
 	for i in range(den):

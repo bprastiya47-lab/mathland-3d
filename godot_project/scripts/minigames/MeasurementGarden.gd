@@ -73,7 +73,7 @@ func _render_question(question: Dictionary) -> void:
 		var h2: int = int(h2_v)
 		var vis_h2: float = clampf((float(h2) / max_scale) * 3.8, 0.6, 3.5)
 		_spawn_tree(Vector3(2.1, 0.0, -0.5), vis_h2, Color("#FB923C"), "Tanaman B\n%d %s" % [h2, unit])
-		_ruler_lbl.text = "Bandingkan Tinggi:\n%d %s − %d %s = ?" % [h1, unit, h2, unit]
+		_ruler_lbl.text = "Bandingkan Tinggi:\n%d %s - %d %s = ?" % [h1, unit, h2, unit]
 	elif mode == "convert_m_to_cm":
 		_ruler_lbl.text = "1 m = 100 cm\nBerapa cm tingginya?"
 	else:

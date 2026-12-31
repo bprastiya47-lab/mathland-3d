@@ -78,7 +78,7 @@ func _render_question(question: Dictionary) -> void:
 	var choices: Array = question.get("choices", [])
 
 	var sign_str := "+%d" % delta if delta >= 0 else "%d" % delta
-	_hop_banner.text = "Batu Awal: %d  →  Lompat %s" % [start_pos, sign_str]
+	_hop_banner.text = "Batu Awal: %d  ->  Lompat %s" % [start_pos, sign_str]
 
 	# Place starting lily pad on left
 	var start_x := -3.8

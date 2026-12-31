@@ -137,19 +137,19 @@ func _on_question_presented(question: Dictionary) -> void:
 
 	_build_3d_ice_cream_cone(items)
 
-	var lines: Array[String] = ["🍨 Pesanan:"]
+	var lines: Array[String] = ["Pesanan:"]
 	for raw_item in items:
 		if raw_item is Dictionary:
-			lines.append("• %s: %d 🪙" % [
+			lines.append("- %s: %d Koin" % [
 				String(raw_item.get("flavor", "Es")),
 				int(raw_item.get("price", 0)),
 			])
 	_order_board.text = "\n".join(lines)
 
 	if mode == "make_change":
-		_paid_board.text = "Total: %d 🪙\nBayar: %d 🪙\nKembalian: ? 🪙" % [total_cost, customer_paid]
+		_paid_board.text = "Total: %d Koin\nBayar: %d Koin\nKembalian: ? Koin" % [total_cost, customer_paid]
 	else:
-		_paid_board.text = "Total Harga:\n? 🪙"
+		_paid_board.text = "Total Harga:\n? Koin"
 
 
 func _build_3d_ice_cream_cone(items: Array) -> void:

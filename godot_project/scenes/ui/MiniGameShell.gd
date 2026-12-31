@@ -2,12 +2,12 @@ class_name MiniGameShell
 extends CanvasLayer
 ## Uniform Mini-Game UI Template for all 17 MathLand 3D mini-games.
 ##
-## Layout:
-## - Top-left: `← Peta` button + 5-dot progress indicator (`● ● ○ ○ ○`).
-## - Top-center: concise question banner + 🔊 TTS speaker button (`AudioManager.speak_text`).
-## - Top-right: live Dual Currency (`⭐` / `🪙`) + Grade pill.
-## - Bottom-left: Si 0 hint / scaffolding bubble + on-demand `💡 Petunjuk` button.
-## - Bottom-center: accessible answer choices (plus optional Grade 3 direct input).
+## Cozy Clay Pill Layout (Zero Unicode emojis):
+## - Top-left: `Peta` frosted pill + 5 tactile circular progress dots.
+## - Top-center: warm cream question banner + SVG TTS speaker pill (`AudioManager.speak_text`).
+## - Top-right: live Dual Currency SVG pills (`Star` / `Coin` / `Grade`) + `Petunjuk Si 0`.
+## - Bottom-left: Si 0 hint / scaffolding bubble.
+## - Bottom-center: tactile answer choices (plus optional Grade 3 direct input).
 ## - Hosts `RewardModal.tscn` for end-of-session stars & coins summary.
 
 signal back_to_map_requested
@@ -15,10 +15,13 @@ signal answer_selected(answer_value: int)
 signal replay_requested
 
 const RewardModalScene = preload("res://scenes/ui/RewardModal.tscn")
+const CozyUI = preload("res://scripts/ui/CozyUI.gd")
 
-var _progress_lbl: Label
+var _progress_dots_box: HBoxContainer
 var _question_lbl: Label
-var _currency_lbl: Label
+var _grade_lbl: Label
+var _stars_lbl: Label
+var _coins_lbl: Label
 var _si0_bubble_panel: PanelContainer
 var _si0_bubble_lbl: Label
 var _choices_hbox: HBoxContainer
@@ -70,7 +73,7 @@ func display_question(question: Dictionary) -> void:
 
 	# Show warm welcoming Si 0 cue on question 1, keep clean afterwards
 	if q_idx == 0:
-		show_si0_message("Ayo kerjakan pelan-pelan bersama Si 0! Klik 💡 jika butuh petunjuk.")
+		show_si0_message("Ayo kerjakan pelan-pelan bersama Si 0! Klik Petunjuk jika butuh bantuan.")
 	else:
 		_si0_bubble_panel.visible = false
 
@@ -80,7 +83,7 @@ func display_question(question: Dictionary) -> void:
 func show_si0_message(text: String) -> void:
 	if text.is_empty():
 		return
-	_si0_bubble_lbl.text = "⚪ Si 0: %s" % text
+	_si0_bubble_lbl.text = "Si 0: %s" % text
 	_si0_bubble_panel.visible = true
 
 
@@ -110,8 +113,9 @@ func _rebuild_answer_buttons(question: Dictionary) -> void:
 func _add_choice_button(label_text: String, answer_val: int) -> void:
 	var btn := Button.new()
 	btn.text = label_text
-	btn.custom_minimum_size = Vector2(124, 58)
-	btn.add_theme_font_size_override("font_size", 22)
+	btn.custom_minimum_size = Vector2(130, 56)
+	btn.add_theme_font_size_override("font_size", 20)
+	CozyUI.style_button(btn, "cream", Color("#F59E0B"))
 	btn.pressed.connect(func() -> void:
 		if not _inputs_locked:
 			answer_selected.emit(answer_val)
@@ -145,7 +149,7 @@ func _on_answer_evaluated(result: Dictionary) -> void:
 	else:
 		var hint: Variant = eval_dict.get("hint_text", null)
 		if hint is String and not hint.is_empty():
-			show_si0_message("%s\n💡 %s" % [msg, hint])
+			show_si0_message("%s\nPetunjuk: %s" % [msg, hint])
 		elif not msg.is_empty():
 			show_si0_message(msg)
 
@@ -159,16 +163,30 @@ func _on_session_completed(report: Dictionary) -> void:
 
 func _on_currency_changed(stars: int, coins: int) -> void:
 	var grade: int = GameManager.get_selected_grade() if GameManager else 1
-	if _currency_lbl:
-		_currency_lbl.text = "🎒 Kls %d  |  ⭐ %d  |  🪙 %d" % [grade, stars, coins]
+	if _grade_lbl:
+		_grade_lbl.text = "Kelas %d" % grade
+	if _stars_lbl:
+		_stars_lbl.text = str(stars)
+	if _coins_lbl:
+		_coins_lbl.text = str(coins)
 
 
 func _update_progress_dots(done: int, total: int) -> void:
-	var dots: Array[String] = []
+	if _progress_dots_box == null:
+		return
+	for child in _progress_dots_box.get_children():
+		child.queue_free()
 	for i in range(total):
-		dots.append("●" if i < done else "○")
-	if _progress_lbl:
-		_progress_lbl.text = " ".join(dots)
+		var dot := Panel.new()
+		dot.custom_minimum_size = Vector2(14, 14)
+		var filled: bool = (i < done)
+		var ds := StyleBoxFlat.new()
+		ds.bg_color = Color("#FACC15") if filled else Color(1.0, 1.0, 1.0, 0.20)
+		ds.border_color = Color("#FFFBEB") if filled else Color(1.0, 1.0, 1.0, 0.55)
+		ds.set_border_width_all(2)
+		ds.set_corner_radius_all(8)
+		dot.add_theme_stylebox_override("panel", ds)
+		_progress_dots_box.add_child(dot)
 
 
 func _build_ui() -> void:
@@ -178,18 +196,19 @@ func _build_ui() -> void:
 	top_bar.offset_left = 16
 	top_bar.offset_top = 12
 	top_bar.offset_right = -16
-	top_bar.offset_bottom = 84
+	top_bar.offset_bottom = 92
 	top_bar.add_theme_constant_override("separation", 12)
 	add_child(top_bar)
 
-	# Top-Left: ← Peta + 5-dot progress indicator
+	# Top-Left: Peta button + 5-dot visual progress pill
 	var left_v := VBoxContainer.new()
-	left_v.add_theme_constant_override("separation", 4)
+	left_v.add_theme_constant_override("separation", 6)
 	top_bar.add_child(left_v)
 
 	var back_btn := Button.new()
-	back_btn.text = "← Peta"
-	back_btn.custom_minimum_size = Vector2(105, 38)
+	back_btn.text = "Peta"
+	back_btn.custom_minimum_size = Vector2(106, 38)
+	CozyUI.style_button(back_btn, "frosted", Color("#38BDF8"), "home", 16)
 	back_btn.pressed.connect(func() -> void:
 		if AudioManager:
 			AudioManager.play_sfx("pop")
@@ -199,26 +218,31 @@ func _build_ui() -> void:
 	)
 	left_v.add_child(back_btn)
 
-	_progress_lbl = Label.new()
-	_progress_lbl.text = "○ ○ ○ ○ ○"
-	_progress_lbl.add_theme_font_size_override("font_size", 20)
-	_progress_lbl.add_theme_color_override("font_color", Color("#FDE047"))
-	left_v.add_child(_progress_lbl)
+	var dots_pill := PanelContainer.new()
+	dots_pill.add_theme_stylebox_override(
+		"panel",
+		CozyUI.make_pill_style(Color(0.09, 0.11, 0.20, 0.72), Color(1.0, 1.0, 1.0, 0.22), 14, 10, 6, 1, 4)
+	)
+	left_v.add_child(dots_pill)
 
-	# Top-Center: Question Banner + 🔊 TTS Speaker Button
+	_progress_dots_box = HBoxContainer.new()
+	_progress_dots_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_progress_dots_box.add_theme_constant_override("separation", 7)
+	dots_pill.add_child(_progress_dots_box)
+	_update_progress_dots(0, 5)
+
+	# Top-Center: Question Banner + SVG TTS Speaker Button
 	var banner := PanelContainer.new()
 	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var b_style := StyleBoxFlat.new()
-	b_style.bg_color = Color("#FFFBEB")
-	b_style.border_color = Color("#38BDF8")
-	b_style.set_border_width_all(3)
-	b_style.set_corner_radius_all(16)
-	b_style.set_content_margin_all(10)
-	banner.add_theme_stylebox_override("panel", b_style)
+	banner.add_theme_stylebox_override(
+		"panel",
+		CozyUI.make_pill_style(Color("#FFFBEB"), Color("#38BDF8"), 18, 16, 10, 3, 8)
+	)
 	top_bar.add_child(banner)
 
 	var b_row := HBoxContainer.new()
 	b_row.add_theme_constant_override("separation", 10)
+	b_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	banner.add_child(b_row)
 
 	_question_lbl = Label.new()
@@ -227,34 +251,47 @@ func _build_ui() -> void:
 	_question_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_question_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_question_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_question_lbl.add_theme_font_size_override("font_size", 20)
+	_question_lbl.add_theme_font_size_override("font_size", 19)
 	_question_lbl.add_theme_color_override("font_color", Color("#0F172A"))
 	b_row.add_child(_question_lbl)
 
 	var tts_btn := Button.new()
-	tts_btn.text = "🔊"
+	tts_btn.text = ""
 	tts_btn.tooltip_text = "Bacakan soal"
-	tts_btn.custom_minimum_size = Vector2(48, 48)
-	tts_btn.add_theme_font_size_override("font_size", 22)
+	tts_btn.custom_minimum_size = Vector2(46, 46)
+	CozyUI.style_button(tts_btn, "accent", Color("#38BDF8"), "sound", 22)
 	tts_btn.pressed.connect(func() -> void:
 		if AudioManager:
 			AudioManager.speak_text(_current_tts_text)
 	)
 	b_row.add_child(tts_btn)
 
-	# Top-Right: Currency & Hint Button
+	# Top-Right: Compact Stat Pills & Hint Button
 	var right_v := VBoxContainer.new()
-	right_v.add_theme_constant_override("separation", 4)
+	right_v.add_theme_constant_override("separation", 6)
 	top_bar.add_child(right_v)
 
-	_currency_lbl = Label.new()
-	_currency_lbl.text = "🎒 Kls 1 | ⭐ 0 | 🪙 0"
-	_currency_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_currency_lbl.add_theme_font_size_override("font_size", 16)
-	right_v.add_child(_currency_lbl)
+	var stats_row := HBoxContainer.new()
+	stats_row.add_theme_constant_override("separation", 6)
+	stats_row.alignment = BoxContainer.ALIGNMENT_END
+	right_v.add_child(stats_row)
+
+	var grade_pill: Dictionary = CozyUI.make_stat_pill("grade", "Kelas 1", Color("#86EFAC"))
+	stats_row.add_child(grade_pill["panel"])
+	_grade_lbl = grade_pill["label"]
+
+	var star_pill: Dictionary = CozyUI.make_stat_pill("star", "0", Color("#FDE047"))
+	stats_row.add_child(star_pill["panel"])
+	_stars_lbl = star_pill["label"]
+
+	var coin_pill: Dictionary = CozyUI.make_stat_pill("coin", "0", Color("#FBBF24"))
+	stats_row.add_child(coin_pill["panel"])
+	_coins_lbl = coin_pill["label"]
 
 	var hint_btn := Button.new()
-	hint_btn.text = "💡 Petunjuk Si 0"
+	hint_btn.text = "Petunjuk Si 0"
+	hint_btn.custom_minimum_size = Vector2(150, 36)
+	CozyUI.style_button(hint_btn, "cream", Color("#F59E0B"), "hint", 16)
 	hint_btn.pressed.connect(func() -> void:
 		if GameManager:
 			GameManager.request_hint()
@@ -266,34 +303,43 @@ func _build_ui() -> void:
 	_si0_bubble_panel.name = "Si0HintBubble"
 	_si0_bubble_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_si0_bubble_panel.offset_left = 18
-	_si0_bubble_panel.offset_right = 420
-	_si0_bubble_panel.offset_top = -188
-	_si0_bubble_panel.offset_bottom = -104
-	var s_style := StyleBoxFlat.new()
-	s_style.bg_color = Color("#FFFBEB")
-	s_style.border_color = Color("#F59E0B")
-	s_style.set_border_width_all(3)
-	s_style.set_corner_radius_all(16)
-	s_style.set_content_margin_all(10)
-	_si0_bubble_panel.add_theme_stylebox_override("panel", s_style)
+	_si0_bubble_panel.offset_right = 430
+	_si0_bubble_panel.offset_top = -194
+	_si0_bubble_panel.offset_bottom = -106
+	_si0_bubble_panel.add_theme_stylebox_override(
+		"panel",
+		CozyUI.make_pill_style(Color("#FFFBEB"), Color("#F59E0B"), 18, 14, 10, 3, 8)
+	)
 	add_child(_si0_bubble_panel)
 
+	var b_h := HBoxContainer.new()
+	b_h.add_theme_constant_override("separation", 10)
+	b_h.alignment = BoxContainer.ALIGNMENT_CENTER
+	_si0_bubble_panel.add_child(b_h)
+
+	var hint_icon := TextureRect.new()
+	hint_icon.texture = CozyUI.get_icon("hint", 22)
+	hint_icon.custom_minimum_size = Vector2(22, 22)
+	hint_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	b_h.add_child(hint_icon)
+
 	_si0_bubble_lbl = Label.new()
-	_si0_bubble_lbl.text = "⚪ Si 0 siap membantumu!"
+	_si0_bubble_lbl.text = "Si 0 siap membantumu!"
+	_si0_bubble_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_si0_bubble_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_si0_bubble_lbl.add_theme_font_size_override("font_size", 14)
 	_si0_bubble_lbl.add_theme_color_override("font_color", Color("#78350F"))
-	_si0_bubble_panel.add_child(_si0_bubble_lbl)
+	b_h.add_child(_si0_bubble_lbl)
 
 	# --- Bottom-Center: Answer Choices & Optional Grade 3 Direct Input ---
 	var bottom_box := VBoxContainer.new()
 	bottom_box.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom_box.offset_left = 24
 	bottom_box.offset_right = -24
-	bottom_box.offset_top = -96
+	bottom_box.offset_top = -102
 	bottom_box.offset_bottom = -14
 	bottom_box.alignment = BoxContainer.ALIGNMENT_END
-	bottom_box.add_theme_constant_override("separation", 6)
+	bottom_box.add_theme_constant_override("separation", 8)
 	add_child(bottom_box)
 
 	_choices_hbox = HBoxContainer.new()
@@ -309,13 +355,14 @@ func _build_ui() -> void:
 
 	_direct_input = LineEdit.new()
 	_direct_input.placeholder_text = "Atau ketik jawaban (Kelas 3)..."
-	_direct_input.custom_minimum_size = Vector2(220, 34)
+	_direct_input.custom_minimum_size = Vector2(230, 38)
 	_direct_input.text_submitted.connect(func(_t: String) -> void:
 		_on_direct_submit()
 	)
 	_direct_input_row.add_child(_direct_input)
 
 	var send_btn := Button.new()
-	send_btn.text = "Kirim ✓"
+	send_btn.text = "Kirim"
+	CozyUI.style_button(send_btn, "primary", Color("#22C55E"), "check", 16)
 	send_btn.pressed.connect(_on_direct_submit)
 	_direct_input_row.add_child(send_btn)

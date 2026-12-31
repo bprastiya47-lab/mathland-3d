@@ -34,7 +34,7 @@ func _build_stage() -> void:
 	add_child(_penguins_root)
 
 	_fish_board = Label3D.new()
-	_fish_board.text = "🐟 12 Ikan ÷ 3 Penguin"
+	_fish_board.text = "12 Ikan : 3 Penguin"
 	_fish_board.font_size = 64
 	_fish_board.modulate = Color("#0C4A6E")
 	_fish_board.outline_modulate = Color("#FFFBEB")
@@ -52,7 +52,7 @@ func _render_question(question: Dictionary) -> void:
 	var payload: Dictionary = question.get("payload", {})
 	var total_fish: int = int(payload.get("total_fish", 8))
 	var penguin_count: int = int(payload.get("penguin_count", 2))
-	_fish_board.text = "🐟 %d Ikan  ÷  🐧 %d Penguin = ?" % [total_fish, penguin_count]
+	_fish_board.text = "%d Ikan  :  %d Penguin = ?" % [total_fish, penguin_count]
 
 	var shown_penguins: int = mini(penguin_count, 6)
 	for i in range(shown_penguins):
@@ -111,7 +111,7 @@ func _play_correct_animation(answer_val: int, _eval_dict: Dictionary) -> void:
 	for p in _penguins_root.get_children():
 		if p is Node3D:
 			var badge := Label3D.new()
-			badge.text = "🐟 ×%d" % answer_val
+			badge.text = "Ikan x%d" % answer_val
 			badge.font_size = 44
 			badge.modulate = Color("#0284C7")
 			badge.outline_modulate = Color("#FFFBEB")

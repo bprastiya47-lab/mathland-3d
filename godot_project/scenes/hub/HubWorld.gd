@@ -1,18 +1,21 @@
 extends Node3D
-## 4-District Free-Roaming Hub World for **MathLand 3D — THE ZERO PARADOX**.
+## Cozy Matte Clay / Wooden-Toy 4-District Free-Roaming Hub World for MathLand 3D.
 ##
-## Features:
-## - Playable Si 0 free-roaming via WASD / Arrow Keys AND Click-to-Move terrain raycast
-##   with rolling/bouncing animation + smooth third-person follow camera (toggleable Overview).
-## - 5 Interactive 3D NPCs (`Arsiparis`, `Si 1`, `Penjaga Menara`, `Si 9`, `Pedagang Pasar`)
-##   with floating `[E] Bicara` proximity prompt (keyboard E or clickable touch/mouse).
-## - Collectible glowing 3D Lore Log shards scattered around the island.
-## - 4 Central Harmony Crystal Pedestals that visibly light up & boost district lighting as
-##   each Act/Duel is completed.
-## - Integrated `DialogueOverlay`, `ChronicleBookModal`, `QuestLogModal`, `MathMartModal`,
-##   and smooth District Bottom Drawer launching all 17 mini-games.
+## Visual & UI Overhaul:
+## - Stylized animated water shader with shoreline foam + soft balanced ACES lighting.
+## - Rounded matte clay island mounds, handcrafted landmarks (Windmill, Clock Tower,
+##   MathMart Kiosk, stepping stones, multi-tier clay trees, drifting clouds, wooden NPCs).
+## - ZERO broken Unicode emojis — crisp inline SVG icons via `CozyUI`.
+## - Clean HUD layout:
+##   - Top-Left: `<- Judul`, Star pill, Coin pill, `Kelas X` badge.
+##   - Top-Right: `Kronik`, `Quest`, highlighted warm-amber `MathMart`, `Kamera`, `Waktu`.
+##   - Bottom-Center: Compact floating District Dock with locked pastel district accents.
+##   - Floating Contextual Interaction Pill with amber `[E]` keycap badge above the dock.
+## - Distance-faded, non-overlapping `Label3D` tags that only clarify when near Si 0.
 
 const Si0MascotScript = preload("res://scripts/mascot/Si0Mascot.gd")
+const CozyUI = preload("res://scripts/ui/CozyUI.gd")
+const CozyProps = preload("res://scripts/world/CozyProps3D.gd")
 const MathMartScene = preload("res://scenes/ui/MathMartModal.tscn")
 const DialogueScene = preload("res://scenes/ui/DialogueOverlay.tscn")
 const ChronicleScene = preload("res://scenes/ui/ChronicleBookModal.tscn")
@@ -22,52 +25,56 @@ const QuestLogScene = preload("res://scenes/ui/QuestLogModal.tscn")
 @onready var sun_light: DirectionalLight3D = $DirectionalLight3D
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 
-const OVERVIEW_CAM_POS := Vector3(0.0, 9.8, 15.2)
-const OVERVIEW_LOOK_AT := Vector3(0.0, 0.8, 0.0)
+const OVERVIEW_CAM_POS := Vector3(0.0, 10.2, 15.8)
+const OVERVIEW_LOOK_AT := Vector3(0.0, 0.7, 0.0)
 const ROAM_SPEED := 5.2
-const INTERACT_RADIUS := 2.4
+const INTERACT_RADIUS := 2.45
 
 const DISTRICT_VIEWS: Dictionary = {
 	"desa_angka": {
-		"pos": Vector3(-5.5, 0.4, -3.5),
-		"cam_pos": Vector3(-9.2, 5.0, 2.2),
-		"look_at": Vector3(-5.5, 1.0, -3.5),
+		"pos": Vector3(-5.8, 0.35, -3.6),
+		"cam_pos": Vector3(-9.4, 5.2, 2.4),
+		"look_at": Vector3(-5.8, 1.0, -3.6),
 		"primary": Color("#4ADE80"),
 		"secondary": Color("#B45309"),
 		"name": "Desa Angka & Operasi",
+		"short_name": "Desa Angka",
 	},
 	"menara_logika": {
-		"pos": Vector3(5.5, 0.4, -3.5),
-		"cam_pos": Vector3(9.2, 5.4, 2.2),
-		"look_at": Vector3(5.5, 1.6, -3.5),
+		"pos": Vector3(5.8, 0.35, -3.6),
+		"cam_pos": Vector3(9.4, 5.5, 2.4),
+		"look_at": Vector3(5.8, 1.6, -3.6),
 		"primary": Color("#A78BFA"),
 		"secondary": Color("#FEF3C7"),
 		"name": "Menara Logika & Pola",
+		"short_name": "Menara Logika",
 	},
 	"teluk_geometri": {
-		"pos": Vector3(5.2, 0.3, 4.2),
-		"cam_pos": Vector3(8.8, 4.8, 9.8),
-		"look_at": Vector3(5.2, 0.8, 4.2),
+		"pos": Vector3(5.5, 0.28, 4.3),
+		"cam_pos": Vector3(9.0, 5.0, 10.0),
+		"look_at": Vector3(5.5, 0.8, 4.3),
 		"primary": Color("#38BDF8"),
 		"secondary": Color("#FDE68A"),
 		"name": "Teluk Geometri & Ukuran",
+		"short_name": "Teluk Geometri",
 	},
 	"pasar_dunia_nyata": {
-		"pos": Vector3(-5.2, 0.4, 4.2),
-		"cam_pos": Vector3(-8.8, 4.8, 9.8),
-		"look_at": Vector3(-5.2, 0.9, 4.2),
+		"pos": Vector3(-5.5, 0.35, 4.3),
+		"cam_pos": Vector3(-9.0, 5.0, 10.0),
+		"look_at": Vector3(-5.5, 0.9, 4.3),
 		"primary": Color("#FB923C"),
 		"secondary": Color("#F472B6"),
 		"name": "Pasar Dunia Nyata",
+		"short_name": "Pasar",
 	},
 }
 
 const WORLD_LORE_SHARDS: Array[Dictionary] = [
-	{"id": "lore_01", "pos": Vector3(0.0, 1.05, 2.7), "color": "#FDE047"},
-	{"id": "lore_02", "pos": Vector3(-6.4, 1.05, -4.6), "color": "#4ADE80"},
-	{"id": "lore_04", "pos": Vector3(6.6, 1.05, -4.4), "color": "#A78BFA"},
-	{"id": "lore_07", "pos": Vector3(6.4, 1.05, 5.2), "color": "#38BDF8"},
-	{"id": "lore_10", "pos": Vector3(-6.5, 1.05, 5.1), "color": "#FB923C"},
+	{"id": "lore_01", "pos": Vector3(0.0, 1.05, 2.85), "color": "#FDE047"},
+	{"id": "lore_02", "pos": Vector3(-6.8, 1.05, -4.6), "color": "#4ADE80"},
+	{"id": "lore_04", "pos": Vector3(6.8, 1.05, -4.5), "color": "#A78BFA"},
+	{"id": "lore_07", "pos": Vector3(6.6, 1.05, 5.3), "color": "#38BDF8"},
+	{"id": "lore_10", "pos": Vector3(-6.6, 1.05, 5.2), "color": "#FB923C"},
 ]
 
 var _si0: Node3D
@@ -81,6 +88,9 @@ var _crystals_root: Node3D
 var _lore_shards_root: Node3D
 var _submarine_prop: Node3D
 var _windmill_blades: Node3D
+var _clock_hour_hand: Node3D
+var _clock_minute_hand: Node3D
+var _clouds: Array[Node3D] = []
 var _move_marker: MeshInstance3D
 
 var _elapsed: float = 0.0
@@ -90,11 +100,12 @@ var _follow_camera_mode: bool = true
 var _click_target_pos: Vector3 = Vector3.ZERO
 var _has_click_target: bool = false
 
-## Registered interactables: `{ id, kind, label, pos, payload }`
 var _interactables: Array[Dictionary] = []
 var _nearest_interactable: Dictionary = {}
 var _crystal_orbs: Array[MeshInstance3D] = []
 var _crystal_lights: Array[OmniLight3D] = []
+## Distance-faded Label3D entries: `{ label: Label3D, anchor_pos: Vector3, max_dist: float }`
+var _floating_labels: Array[Dictionary] = []
 
 # HUD references
 var _stars_lbl: Label
@@ -102,11 +113,14 @@ var _coins_lbl: Label
 var _grade_btn: Button
 var _time_btn: Button
 var _cam_btn: Button
-var _interact_btn: Button
+var _interact_pill: PanelContainer
+var _interact_text_lbl: Label
+var _dock_panel: PanelContainer
 var _drawer_panel: PanelContainer
 var _drawer_title: Label
 var _drawer_subtitle: Label
 var _drawer_games_hbox: HBoxContainer
+var _toast_panel: PanelContainer
 var _toast_lbl: Label
 
 
@@ -132,6 +146,7 @@ func _ready() -> void:
 		DayNightCycle.register_scene_environment(sun_light, world_env)
 		DayNightCycle.phase_changed.connect(_on_phase_changed)
 		DayNightCycle.clock_updated.connect(_on_clock_updated)
+		_on_clock_updated(DayNightCycle.current_hour, DayNightCycle.current_minute, DayNightCycle.current_second, 0.5)
 
 	if GameManager:
 		GameManager.transition_to(GameManager.GameState.HUB)
@@ -145,7 +160,6 @@ func _ready() -> void:
 		_apply_3d_district_decorations(GameManager.get_loadout())
 		_sync_story_visuals(GameManager.get_story_state())
 
-		# Auto-play Prologue on very first arrival!
 		var st: Dictionary = GameManager.get_story_state()
 		if not bool(st.get("prologue_seen", false)):
 			call_deferred("_trigger_prologue")
@@ -161,7 +175,7 @@ func _trigger_prologue() -> void:
 func _on_dialogue_finished(key: String) -> void:
 	if key == "prologue_intro" and GameManager:
 		GameManager.complete_prologue()
-		_show_toast("Prolog selesai! Jelajahi pulau (WASD / Klik Tanah) atau temui Si 1 di Desa Angka!")
+		_show_toast("Prolog selesai! Jelajahi pulau (WASD / Klik Tanah) atau temui Si 1 di Desa Angka.")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -174,30 +188,35 @@ func _unhandled_input(event: InputEvent) -> void:
 				_execute_interactable(_nearest_interactable)
 				return
 
-	# Click-to-move onto the island ground plane (y = 0.4)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if camera == null:
 			return
 		var ray_origin: Vector3 = camera.project_ray_origin(event.position)
 		var ray_dir: Vector3 = camera.project_ray_normal(event.position)
 		if abs(ray_dir.y) > 0.001:
-			var t: float = (0.4 - ray_origin.y) / ray_dir.y
-			if t > 0.0 and t < 60.0:
+			var t: float = (0.45 - ray_origin.y) / ray_dir.y
+			if t > 0.0 and t < 65.0:
 				var hit: Vector3 = ray_origin + ray_dir * t
-				if Vector2(hit.x, hit.z).length() <= 9.2:
-					_click_target_pos = Vector3(hit.x, 0.4, hit.z)
+				if Vector2(hit.x, hit.z).length() <= 9.6:
+					_click_target_pos = Vector3(hit.x, 0.45, hit.z)
 					_has_click_target = true
 					if _move_marker:
-						_move_marker.position = Vector3(hit.x, 0.46, hit.z)
+						_move_marker.position = Vector3(hit.x, 0.50, hit.z)
 						_move_marker.visible = true
 
 
 func _process(delta: float) -> void:
 	_elapsed += delta
 	if _windmill_blades:
-		_windmill_blades.rotation.z -= delta * 1.4
+		_windmill_blades.rotation.z -= delta * 1.35
 	if _submarine_prop:
-		_submarine_prop.position.y = 0.15 + sin(_elapsed * 2.2) * 0.14
+		_submarine_prop.position.y = 0.14 + sin(_elapsed * 2.1) * 0.13
+
+	for i in range(_clouds.size()):
+		var cl := _clouds[i]
+		cl.position.x += delta * (0.20 + float(i) * 0.05)
+		if cl.position.x > 14.0:
+			cl.position.x = -14.0
 
 	if _lore_shards_root:
 		for shard in _lore_shards_root.get_children():
@@ -207,6 +226,7 @@ func _process(delta: float) -> void:
 
 	_update_si0_roaming(delta)
 	_update_proximity_prompt()
+	_update_floating_labels()
 	_update_camera(delta)
 
 
@@ -243,17 +263,17 @@ func _update_si0_roaming(delta: float) -> void:
 	if velocity.length_squared() > 0.01:
 		var next_pos: Vector3 = _si0.position + velocity * delta
 		var planar := Vector2(next_pos.x, next_pos.z)
-		if planar.length() > 9.2:
-			planar = planar.normalized() * 9.2
-		_si0.position = Vector3(planar.x, 0.40, planar.y)
+		if planar.length() > 9.5:
+			planar = planar.normalized() * 9.5
+		_si0.position = Vector3(planar.x, 0.45, planar.y)
 		if _si0.has_method("apply_roam_motion"):
 			_si0.call("apply_roam_motion", velocity, delta)
 
 
 func _update_proximity_prompt() -> void:
-	if _si0 == null or _interact_btn == null or _is_any_modal_open():
-		if _interact_btn:
-			_interact_btn.visible = false
+	if _si0 == null or _interact_pill == null or _is_any_modal_open() or _drawer_panel.visible:
+		if _interact_pill:
+			_interact_pill.visible = false
 		return
 
 	var best_dist: float = INTERACT_RADIUS
@@ -271,16 +291,35 @@ func _update_proximity_prompt() -> void:
 
 	_nearest_interactable = best_item
 	if best_item.is_empty():
-		_interact_btn.visible = false
+		_interact_pill.visible = false
 	else:
-		_interact_btn.visible = true
-		_interact_btn.text = "[E] %s" % String(best_item.get("label", "Interaksi"))
+		_interact_pill.visible = true
+		_interact_text_lbl.text = String(best_item.get("label", "Interaksi"))
+
+
+## Smoothly hides distant Label3D tags so they never clutter or clip off-screen.
+func _update_floating_labels() -> void:
+	if _si0 == null:
+		return
+	var p := Vector2(_si0.position.x, _si0.position.z)
+	for entry in _floating_labels:
+		var lbl: Label3D = entry["label"]
+		if not is_instance_valid(lbl):
+			continue
+		var pos: Vector3 = entry["anchor_pos"]
+		var max_d: float = float(entry["max_dist"])
+		var d: float = p.distance_to(Vector2(pos.x, pos.z))
+		var alpha: float = clampf(1.0 - (d - (max_d * 0.55)) / (max_d * 0.45), 0.0, 1.0)
+		lbl.visible = alpha > 0.05
+		if lbl.visible:
+			lbl.modulate.a = alpha
+			lbl.outline_modulate.a = alpha * 0.90
 
 
 func _update_camera(delta: float) -> void:
 	if not _follow_camera_mode or not _selected_district.is_empty() or _si0 == null or camera == null:
 		return
-	var desired_pos := _si0.position + Vector3(0.0, 5.2, 7.2)
+	var desired_pos := _si0.position + Vector3(0.0, 5.4, 7.6)
 	var desired_look := _si0.position + Vector3(0.0, 0.85, 0.0)
 	var target_xform := Transform3D(Basis.IDENTITY, desired_pos).looking_at(desired_look, Vector3.UP)
 	camera.global_transform = camera.global_transform.interpolate_with(target_xform, clampf(delta * 4.5, 0.0, 1.0))
@@ -293,7 +332,7 @@ func _execute_interactable(item: Dictionary) -> void:
 		open_mathmart()
 	elif kind == "lore":
 		if GameManager and GameManager.unlock_lore_log(id):
-			_show_toast("✨ Catatan Kronik ditemukan! Baca di Buku Kronik (📖 Kronik)!")
+			_show_toast("Catatan Kronik ditemukan! Baca selengkapnya di Buku Kronik.")
 	elif kind == "npc":
 		_interact_with_npc(id)
 
@@ -335,50 +374,29 @@ func _interact_with_npc(npc_id: String) -> void:
 			var moral: String = String(st.get("act4_moral_choice", "undecided"))
 			if moral == "undecided":
 				_dialogue_overlay.call("play_dialogue", "act4_intro", "", true)
-			elif not defeated.has("market_mirror"):
-				_dialogue_overlay.call("play_dialogue", "npc_pedagang_pasar", "market_mirror", false)
 			else:
 				_dialogue_overlay.call("play_dialogue", "npc_pedagang_pasar", "market_mirror", false)
 
 
 func _setup_sky() -> void:
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#38BDF8")
-	sky_mat.sky_horizon_color = Color("#BAE6FD")
+	sky_mat.sky_top_color = Color("#4AA3E8")
+	sky_mat.sky_horizon_color = Color("#C9ECFD")
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#E0F2FE")
-	env.ambient_light_energy = 0.78
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	world_env.environment = env
 
 
 func _build_hub_island() -> void:
-	var water := MeshInstance3D.new()
-	var w_mesh := PlaneMesh.new()
-	w_mesh.size = Vector2(90.0, 90.0)
-	water.mesh = w_mesh
-	water.position = Vector3(0.0, -0.35, 0.0)
-	var w_mat := _matte_mat(Color("#38BDF8"), 0.25)
-	w_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	w_mat.albedo_color.a = 0.88
-	water.material_override = w_mat
-	add_child(water)
+	# Stylized Animated Ocean with shoreline foam
+	add_child(CozyProps.build_stylized_ocean(125.0, 9.6))
 
-	# Central Wooden Plaza Base
-	var plaza := MeshInstance3D.new()
-	var p_cyl := CylinderMesh.new()
-	p_cyl.top_radius = 4.2
-	p_cyl.bottom_radius = 4.7
-	p_cyl.height = 0.9
-	p_cyl.radial_segments = 14
-	plaza.mesh = p_cyl
-	plaza.material_override = _matte_mat(Color("#FEF3C7"), 0.85)
-	plaza.position = Vector3(0.0, -0.05, 0.0)
+	# Warm matte sandstone-cream central plaza (NEVER blown-out bright white!)
+	var plaza := CozyProps.build_rounded_island_mound(4.35, Color("#E9D8B4"), Color("#B0834F"))
+	plaza.position = Vector3(0.0, 0.0, 0.0)
 	add_child(plaza)
 
 	# Click-to-move ring indicator
@@ -387,27 +405,37 @@ func _build_hub_island() -> void:
 	mt.inner_radius = 0.24
 	mt.outer_radius = 0.36
 	_move_marker.mesh = mt
-	_move_marker.material_override = _matte_mat(Color("#FACC15"), 0.4)
+	_move_marker.material_override = CozyProps.clay_mat(Color("#FACC15"), 0.4, Color("#FDE047"), 1.0)
 	_move_marker.visible = false
 	add_child(_move_marker)
 
-	# 4 Distinct District Islands
+	# 4 Distinct Matte Clay District Islands
 	_build_district_desa_angka()
 	_build_district_menara_logika()
 	_build_district_teluk_geometri()
 	_build_district_pasar_dunia_nyata()
 
-	# Central Clickable MathMart / Kios Si 0 Building
+	# Central Handcrafted MathMart Kiosk
 	_build_central_mathmart_kiosk()
 
-	# 4 Harmony Crystal Pedestals in Central Hub
+	# 4 Central Harmony Crystal Pedestals
 	_build_harmony_crystal_pedestals()
 
-	# 5 Interactive 3D Story NPCs
+	# 5 Rounded Wooden-Peg Story NPCs
 	_build_story_npcs()
 
-	# Glowing collectible 3D Lore Log Shards
+	# Glowing Collectible Lore Log Shards
 	_build_lore_shards()
+
+	# Soft Drifting Clouds
+	for c_cfg in [
+		[Vector3(-7.0, 7.2, -7.5), 1.3],
+		[Vector3(4.5, 7.8, -8.2), 1.15],
+		[Vector3(9.5, 6.8, 3.0), 1.2],
+	]:
+		var cl := CozyProps.build_clay_cloud(c_cfg[0], float(c_cfg[1]))
+		add_child(cl)
+		_clouds.append(cl)
 
 	# Dynamic 3D District Decorations container
 	_decorations_root = Node3D.new()
@@ -419,8 +447,120 @@ func _build_hub_island() -> void:
 	# Playable Si 0 Mascot
 	_si0 = Si0MascotScript.new()
 	_si0.name = "Si0Mascot"
-	_si0.position = Vector3(1.65, 0.40, 1.35)
+	_si0.position = Vector3(1.55, 0.45, 1.55)
 	add_child(_si0)
+
+
+func _build_district_desa_angka() -> void:
+	var cfg: Dictionary = DISTRICT_VIEWS["desa_angka"]
+	var root := _create_district_island("desa_angka", cfg["pos"], Color("#56C478"), Color("#9A6332"), 3.65)
+	var mill := CozyProps.build_windmill(Vector3(-0.9, 0.42, -0.65))
+	root.add_child(mill["root"])
+	_windmill_blades = mill["blades"]
+	root.add_child(CozyProps.build_clay_tree(Vector3(1.45, 0.42, -1.2), 0.95, Color("#22C55E")))
+	root.add_child(CozyProps.build_clay_tree(Vector3(-2.1, 0.42, 0.95), 0.85, Color("#4ADE80")))
+
+
+func _build_district_menara_logika() -> void:
+	var cfg: Dictionary = DISTRICT_VIEWS["menara_logika"]
+	var root := _create_district_island("menara_logika", cfg["pos"], Color("#A78BFA"), Color("#7E68B8"), 3.65)
+	var clk := CozyProps.build_clock_tower(Vector3(0.25, 0.42, -0.55), Color("#9F82F5"))
+	root.add_child(clk["root"])
+	_clock_hour_hand = clk["hour_hand"]
+	_clock_minute_hand = clk["minute_hand"]
+	root.add_child(CozyProps.build_clay_tree(Vector3(-1.85, 0.42, -1.1), 0.88, Color("#C4B5FD")))
+
+
+func _build_district_teluk_geometri() -> void:
+	var cfg: Dictionary = DISTRICT_VIEWS["teluk_geometri"]
+	var root := _create_district_island("teluk_geometri", cfg["pos"], Color("#EED79B"), Color("#C9A26B"), 3.65)
+
+	_submarine_prop = Node3D.new()
+	_submarine_prop.position = Vector3(2.0, 0.14, 1.85)
+	root.add_child(_submarine_prop)
+	var hull := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.40
+	cap.height = 1.48
+	hull.mesh = cap
+	hull.rotation_degrees.z = 90.0
+	hull.material_override = CozyProps.clay_mat(Color("#FACC15"), 0.68)
+	_submarine_prop.add_child(hull)
+
+	var arch := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.72
+	tor.outer_radius = 0.94
+	arch.mesh = tor
+	arch.rotation_degrees.x = 90.0
+	arch.position = Vector3(-0.65, 1.10, -0.45)
+	arch.material_override = CozyProps.clay_mat(Color("#38BDF8"), 0.72)
+	root.add_child(arch)
+	root.add_child(CozyProps.build_lamp_post(Vector3(1.1, 0.42, -1.2)))
+
+
+func _build_district_pasar_dunia_nyata() -> void:
+	var cfg: Dictionary = DISTRICT_VIEWS["pasar_dunia_nyata"]
+	var root := _create_district_island("pasar_dunia_nyata", cfg["pos"], Color("#F2A063"), Color("#C46D3B"), 3.65)
+	root.add_child(CozyProps.build_mathmart_kiosk(Vector3(-0.35, 0.42, -0.55), 0.72))
+	root.add_child(CozyProps.build_clay_tree(Vector3(1.75, 0.42, 1.05), 0.90, Color("#F472B6")))
+
+
+func _create_district_island(slug: String, pos: Vector3, top_col: Color, rim_col: Color, radius: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = "District_%s" % slug
+	root.position = pos
+	add_child(root)
+
+	root.add_child(CozyProps.build_rounded_island_mound(radius, top_col, rim_col))
+
+	# Wooden plank bridge linking district to center plaza
+	var dir_to_center := (-pos).normalized()
+	var connector := MeshInstance3D.new()
+	var bridge_box := BoxMesh.new()
+	bridge_box.size = Vector3(1.35, 0.16, 2.95)
+	connector.mesh = bridge_box
+	connector.material_override = CozyProps.clay_mat(Color("#9A5B25"), 0.84)
+	var bridge_local_pos := dir_to_center * (radius - 0.05) + Vector3(0.0, 0.40, 0.0)
+	connector.look_at_from_position(
+		bridge_local_pos,
+		bridge_local_pos + dir_to_center,
+		Vector3.UP
+	)
+	root.add_child(connector)
+	return root
+
+
+func _build_central_mathmart_kiosk() -> void:
+	var kiosk := CozyProps.build_mathmart_kiosk(Vector3(-0.45, 0.42, -0.25), 0.92)
+	kiosk.name = "MathMartKiosk"
+	add_child(kiosk)
+
+	# Clean non-overlapping Label3D placed higher above roof ridge
+	var sign_lbl := _make_clean_label3d("MathMart · Kios Si 0", Vector3(0.0, 3.05, 0.0), 30, Color("#FEF3C7"))
+	kiosk.add_child(sign_lbl)
+	_floating_labels.append({"label": sign_lbl, "anchor_pos": Vector3(-0.45, 0.45, 0.4), "max_dist": 7.5})
+
+	var area := Area3D.new()
+	area.input_ray_pickable = true
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.5, 2.2, 2.1)
+	col.shape = shape
+	col.position = Vector3(0.0, 1.0, 0.0)
+	area.add_child(col)
+	kiosk.add_child(area)
+	area.input_event.connect(func(_cam: Node, ev: InputEvent, _p: Vector3, _n: Vector3, _s: int) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			open_mathmart()
+	)
+
+	_interactables.append({
+		"id": "mathmart_kiosk",
+		"kind": "mathmart",
+		"label": "Buka Kios MathMart Si 0",
+		"pos": Vector3(-0.45, 0.45, 1.15),
+	})
 
 
 func _build_harmony_crystal_pedestals() -> void:
@@ -429,10 +569,10 @@ func _build_harmony_crystal_pedestals() -> void:
 	add_child(_crystals_root)
 
 	var configs := [
-		[Vector3(-2.3, 0.4, -1.6), Color("#4ADE80")],
-		[Vector3(2.3, 0.4, -1.6), Color("#A78BFA")],
-		[Vector3(2.3, 0.4, 1.6), Color("#38BDF8")],
-		[Vector3(-2.3, 0.4, 1.6), Color("#FB923C")],
+		[Vector3(-2.6, 0.42, -1.7), Color("#4ADE80")],
+		[Vector3(2.6, 0.42, -1.7), Color("#A78BFA")],
+		[Vector3(2.6, 0.42, 1.7), Color("#38BDF8")],
+		[Vector3(-2.6, 0.42, 1.7), Color("#FB923C")],
 	]
 	for cfg in configs:
 		var pos: Vector3 = cfg[0]
@@ -440,23 +580,22 @@ func _build_harmony_crystal_pedestals() -> void:
 		var ped := MeshInstance3D.new()
 		var pc := CylinderMesh.new()
 		pc.top_radius = 0.30
-		pc.bottom_radius = 0.38
-		pc.height = 0.65
+		pc.bottom_radius = 0.40
+		pc.height = 0.62
+		pc.radial_segments = 16
 		ped.mesh = pc
-		ped.material_override = _matte_mat(Color("#E2E8F0"), 0.82)
-		ped.position = pos + Vector3(0.0, 0.32, 0.0)
+		ped.material_override = CozyProps.clay_mat(Color("#CBD5E1"), 0.84)
+		ped.position = pos + Vector3(0.0, 0.31, 0.0)
 		_crystals_root.add_child(ped)
 
 		var orb := MeshInstance3D.new()
 		var sph := SphereMesh.new()
-		sph.radius = 0.28
-		sph.height = 0.72
+		sph.radius = 0.27
+		sph.height = 0.66
 		orb.mesh = sph
-		var omat := _matte_mat(Color("#94A3B8"), 0.45)
-		omat.emission = col
-		omat.emission_enabled = false
+		var omat := CozyProps.clay_mat(Color("#94A3B8"), 0.45, col, 0.0)
 		orb.material_override = omat
-		orb.position = pos + Vector3(0.0, 0.98, 0.0)
+		orb.position = pos + Vector3(0.0, 0.96, 0.0)
 		orb.set_meta("lit_color", col)
 		_crystals_root.add_child(orb)
 		_crystal_orbs.append(orb)
@@ -464,56 +603,41 @@ func _build_harmony_crystal_pedestals() -> void:
 		var light := OmniLight3D.new()
 		light.light_color = col
 		light.light_energy = 0.0
-		light.omni_range = 4.2
+		light.omni_range = 4.4
 		light.position = pos + Vector3(0.0, 1.25, 0.0)
 		_crystals_root.add_child(light)
 		_crystal_lights.append(light)
 
 
 func _build_story_npcs() -> void:
+	# Carefully spaced positions & y offsets so labels NEVER overlap MathMart or clip off-screen!
 	var npcs := [
-		{"id": "arsiparis", "name": "Arsiparis (Jam Raksasa)", "pos": Vector3(0.0, 0.40, -2.55), "color": "#FDE047"},
-		{"id": "si1", "name": "Si 1 — Desa Angka", "pos": Vector3(-4.1, 0.40, -2.5), "color": "#4ADE80"},
-		{"id": "penjaga_menara", "name": "Penjaga Menara", "pos": Vector3(4.1, 0.40, -2.5), "color": "#A78BFA"},
-		{"id": "si9", "name": "Si 9 — Dewan Pilar", "pos": Vector3(3.8, 0.35, 3.1), "color": "#38BDF8"},
-		{"id": "pedagang_pasar", "name": "Pedagang Pasar", "pos": Vector3(-3.8, 0.40, 3.1), "color": "#FB923C"},
+		{"id": "arsiparis", "name": "Arsiparis", "pos": Vector3(0.95, 0.44, -2.85), "color": "#F59E0B", "hat": "#FEF3C7"},
+		{"id": "si1", "name": "Si 1 · Desa Angka", "pos": Vector3(-4.25, 0.42, -2.45), "color": "#4ADE80", "hat": "#B45309"},
+		{"id": "penjaga_menara", "name": "Penjaga Menara", "pos": Vector3(4.25, 0.42, -2.45), "color": "#A78BFA", "hat": "#FEF3C7"},
+		{"id": "si9", "name": "Si 9 · Dewan Pilar", "pos": Vector3(3.95, 0.38, 3.15), "color": "#38BDF8", "hat": "#FDE68A"},
+		{"id": "pedagang_pasar", "name": "Pedagang Pasar", "pos": Vector3(-3.95, 0.42, 3.15), "color": "#FB923C", "hat": "#F472B6"},
 	]
 	for npc in npcs:
 		var pos: Vector3 = npc["pos"]
-		var col := Color(String(npc["color"]))
 		var npc_id: String = String(npc["id"])
 		var npc_name: String = String(npc["name"])
 
-		var holder := Node3D.new()
+		var holder := CozyProps.build_wooden_npc(Color(String(npc["color"])), Color(String(npc["hat"])))
 		holder.position = pos
 		add_child(holder)
 
-		var body := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.34
-		cap.height = 1.15
-		body.mesh = cap
-		body.material_override = _matte_mat(col, 0.70)
-		body.position = Vector3(0.0, 0.62, 0.0)
-		holder.add_child(body)
-
-		var lbl := Label3D.new()
-		lbl.text = "💬 %s" % npc_name
-		lbl.font_size = 36
-		lbl.modulate = Color("#FFFBEB")
-		lbl.outline_modulate = Color("#1E293B")
-		lbl.outline_size = 8
-		lbl.position = Vector3(0.0, 1.55, 0.0)
-		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		var lbl := _make_clean_label3d(npc_name, Vector3(0.0, 1.72, 0.0), 28, Color("#FFFBEB"))
 		holder.add_child(lbl)
+		_floating_labels.append({"label": lbl, "anchor_pos": pos, "max_dist": 6.2})
 
 		var area := Area3D.new()
 		area.input_ray_pickable = true
 		var col_s := CollisionShape3D.new()
 		var sph := SphereShape3D.new()
-		sph.radius = 0.9
+		sph.radius = 0.85
 		col_s.shape = sph
-		col_s.position = Vector3(0.0, 0.7, 0.0)
+		col_s.position = Vector3(0.0, 0.72, 0.0)
 		area.add_child(col_s)
 		holder.add_child(area)
 		area.input_event.connect(func(_c: Node, ev: InputEvent, _p: Vector3, _n: Vector3, _s: int) -> void:
@@ -546,14 +670,10 @@ func _build_lore_shards() -> void:
 
 		var crystal := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(0.32, 0.56, 0.32)
+		box.size = Vector3(0.30, 0.54, 0.30)
 		crystal.mesh = box
 		crystal.rotation_degrees = Vector3(35.0, 0.0, 35.0)
-		var mat := _matte_mat(col, 0.25)
-		mat.emission_enabled = true
-		mat.emission = col
-		mat.emission_energy_multiplier = 1.6
-		crystal.material_override = mat
+		crystal.material_override = CozyProps.clay_mat(col, 0.25, col, 1.8)
 		shard.add_child(crystal)
 
 		var area := Area3D.new()
@@ -567,7 +687,7 @@ func _build_lore_shards() -> void:
 		area.input_event.connect(func(_c: Node, ev: InputEvent, _p: Vector3, _n: Vector3, _s: int) -> void:
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 				if GameManager and GameManager.unlock_lore_log(lore_id):
-					_show_toast("✨ Catatan Kronik ditemukan! Baca di Buku Kronik!")
+					_show_toast("Catatan Kronik ditemukan! Baca di Buku Kronik.")
 		)
 
 		_interactables.append({
@@ -578,331 +698,21 @@ func _build_lore_shards() -> void:
 		})
 
 
-func _sync_story_visuals(st: Dictionary) -> void:
-	var crystals: Array = st.get("crystals_unlocked", [false, false, false, false])
-	for i in range(mini(crystals.size(), _crystal_orbs.size())):
-		var lit: bool = bool(crystals[i])
-		var orb := _crystal_orbs[i]
-		var mat := orb.material_override as StandardMaterial3D
-		if mat:
-			var lit_col: Color = orb.get_meta("lit_color")
-			mat.albedo_color = lit_col if lit else Color("#94A3B8")
-			mat.emission_enabled = lit
-			mat.emission_energy_multiplier = 1.8 if lit else 0.0
-		if i < _crystal_lights.size():
-			_crystal_lights[i].light_energy = 1.6 if lit else 0.0
-
-	var unlocked_logs: Array = st.get("lore_logs_unlocked", [])
-	if _lore_shards_root:
-		for shard in _lore_shards_root.get_children():
-			shard.visible = not unlocked_logs.has(shard.name)
-
-
-func _is_lore_already_unlocked(lore_id: String) -> bool:
-	if GameManager == null:
-		return false
-	var unlocked: Array = GameManager.get_story_state().get("lore_logs_unlocked", [])
-	return unlocked.has(lore_id)
-
-
-func _is_any_modal_open() -> bool:
-	return (
-		(_mathmart_modal and _mathmart_modal.visible)
-		or (_dialogue_overlay and _dialogue_overlay.visible)
-		or (_chronicle_modal and _chronicle_modal.visible)
-		or (_quest_modal and _quest_modal.visible)
-	)
-
-
-func _build_district_desa_angka() -> void:
-	var cfg: Dictionary = DISTRICT_VIEWS["desa_angka"]
-	var root := _create_district_island("desa_angka", cfg["pos"], cfg["primary"], 3.6)
-
-	var mill := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.45
-	cyl.bottom_radius = 0.72
-	cyl.height = 2.4
-	mill.mesh = cyl
-	mill.material_override = _matte_mat(cfg["secondary"], 0.86)
-	mill.position = Vector3(-0.8, 1.5, -0.5)
-	root.add_child(mill)
-
-	_windmill_blades = Node3D.new()
-	_windmill_blades.position = Vector3(-0.8, 2.3, 0.05)
-	root.add_child(_windmill_blades)
-	var blade_mat := _matte_mat(Color("#FEF3C7"), 0.8)
-	for i in range(4):
-		var holder := Node3D.new()
-		holder.rotation_degrees.z = float(i) * 90.0
-		var blade := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.18, 0.95, 0.05)
-		blade.mesh = box
-		blade.material_override = blade_mat
-		blade.position = Vector3(0.0, 0.50, 0.0)
-		holder.add_child(blade)
-		_windmill_blades.add_child(holder)
-
-
-func _build_district_menara_logika() -> void:
-	var cfg: Dictionary = DISTRICT_VIEWS["menara_logika"]
-	var root := _create_district_island("menara_logika", cfg["pos"], cfg["primary"], 3.6)
-
-	var tower := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(1.5, 3.2, 1.5)
-	tower.mesh = box
-	tower.material_override = _matte_mat(cfg["primary"], 0.78)
-	tower.position = Vector3(0.0, 1.9, -0.3)
-	root.add_child(tower)
-
-	var cap := MeshInstance3D.new()
-	var cap_box := BoxMesh.new()
-	cap_box.size = Vector3(1.75, 0.35, 1.75)
-	cap.mesh = cap_box
-	cap.material_override = _matte_mat(cfg["secondary"], 0.78)
-	cap.position = Vector3(0.0, 3.6, -0.3)
-	root.add_child(cap)
-
-
-func _build_district_teluk_geometri() -> void:
-	var cfg: Dictionary = DISTRICT_VIEWS["teluk_geometri"]
-	var root := _create_district_island("teluk_geometri", cfg["pos"], cfg["secondary"], 3.6)
-
-	_submarine_prop = Node3D.new()
-	_submarine_prop.position = Vector3(1.6, 0.15, 1.7)
-	root.add_child(_submarine_prop)
-
-	var hull := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.40
-	cap.height = 1.45
-	hull.mesh = cap
-	hull.rotation_degrees.z = 90.0
-	hull.material_override = _matte_mat(Color("#FDE047"), 0.65)
-	_submarine_prop.add_child(hull)
-
-	var cube := MeshInstance3D.new()
-	var c_mesh := BoxMesh.new()
-	c_mesh.size = Vector3(0.9, 0.9, 0.9)
-	cube.mesh = c_mesh
-	cube.material_override = _matte_mat(cfg["primary"], 0.75)
-	cube.position = Vector3(-0.8, 0.85, -0.4)
-	root.add_child(cube)
-
-
-func _build_district_pasar_dunia_nyata() -> void:
-	var cfg: Dictionary = DISTRICT_VIEWS["pasar_dunia_nyata"]
-	var root := _create_district_island("pasar_dunia_nyata", cfg["pos"], cfg["primary"], 3.6)
-
-	var stall := MeshInstance3D.new()
-	var s_box := BoxMesh.new()
-	s_box.size = Vector3(1.9, 1.2, 1.3)
-	stall.mesh = s_box
-	stall.material_override = _matte_mat(Color("#FFF7ED"), 0.82)
-	stall.position = Vector3(0.0, 0.95, -0.3)
-	root.add_child(stall)
-
-	var roof := MeshInstance3D.new()
-	var r_box := BoxMesh.new()
-	r_box.size = Vector3(2.2, 0.35, 1.6)
-	roof.mesh = r_box
-	roof.material_override = _matte_mat(cfg["secondary"], 0.76)
-	roof.position = Vector3(0.0, 1.72, -0.3)
-	root.add_child(roof)
-
-
-func _create_district_island(slug: String, pos: Vector3, ground_color: Color, radius: float) -> Node3D:
-	var root := Node3D.new()
-	root.name = "District_%s" % slug
-	root.position = pos
-	add_child(root)
-
-	var base := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = radius
-	cyl.bottom_radius = radius + 0.45
-	cyl.height = 0.85
-	cyl.radial_segments = 10
-	base.mesh = cyl
-	base.material_override = _matte_mat(ground_color, 0.86)
-	root.add_child(base)
-
-	var dir_to_center := (-pos).normalized()
-	var connector := MeshInstance3D.new()
-	var bridge_box := BoxMesh.new()
-	bridge_box.size = Vector3(1.3, 0.16, 2.8)
-	connector.mesh = bridge_box
-	connector.material_override = _matte_mat(Color("#B45309"), 0.85)
-	var bridge_local_pos := dir_to_center * (radius - 0.1) + Vector3(0.0, 0.38, 0.0)
-	connector.look_at_from_position(
-		bridge_local_pos,
-		bridge_local_pos + dir_to_center,
-		Vector3.UP
-	)
-	root.add_child(connector)
-	return root
-
-
-func _build_central_mathmart_kiosk() -> void:
-	var kiosk := Node3D.new()
-	kiosk.name = "MathMartKiosk"
-	kiosk.position = Vector3(-0.35, 0.4, -0.4)
-	add_child(kiosk)
-
-	var body := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(2.2, 1.5, 1.7)
-	body.mesh = box
-	body.material_override = _matte_mat(Color("#FB923C"), 0.80)
-	body.position = Vector3(0.0, 0.75, 0.0)
-	kiosk.add_child(body)
-
-	var awning := MeshInstance3D.new()
-	var a_box := BoxMesh.new()
-	a_box.size = Vector3(2.55, 0.36, 2.05)
-	awning.mesh = a_box
-	awning.material_override = _matte_mat(Color("#F472B6"), 0.74)
-	awning.position = Vector3(0.0, 1.66, 0.0)
-	kiosk.add_child(awning)
-
-	var win := MeshInstance3D.new()
-	var w_box := BoxMesh.new()
-	w_box.size = Vector3(1.4, 0.65, 0.12)
-	win.mesh = w_box
-	var win_mat := _matte_mat(Color("#FEF08A"), 0.35)
-	win_mat.emission = Color("#FDE047")
-	win.material_override = win_mat
-	win.position = Vector3(0.0, 0.85, 0.88)
-	win.add_to_group("night_glow_windows")
-	kiosk.add_child(win)
-
-	var sign_lbl := Label3D.new()
-	sign_lbl.text = "🏪 MathMart\nKios Si 0"
-	sign_lbl.font_size = 44
-	sign_lbl.modulate = Color("#FFFBEB")
-	sign_lbl.outline_modulate = Color("#7C2D12")
-	sign_lbl.outline_size = 10
-	sign_lbl.position = Vector3(0.0, 2.45, 0.0)
-	sign_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	kiosk.add_child(sign_lbl)
-
-	var area := Area3D.new()
-	area.input_ray_pickable = true
-	var col := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.6, 2.2, 2.2)
-	col.shape = shape
-	col.position = Vector3(0.0, 1.0, 0.0)
-	area.add_child(col)
-	kiosk.add_child(area)
-	area.input_event.connect(func(_cam: Node, ev: InputEvent, _p: Vector3, _n: Vector3, _s: int) -> void:
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			open_mathmart()
-	)
-
-	_interactables.append({
-		"id": "mathmart_kiosk",
-		"kind": "mathmart",
-		"label": "Buka Kios MathMart Si 0",
-		"pos": Vector3(-0.35, 0.4, 0.8),
-	})
-
-
 func _build_night_atmosphere() -> void:
-	var lantern := OmniLight3D.new()
-	lantern.light_color = Color("#FDBA74")
-	lantern.omni_range = 9.0
-	lantern.position = Vector3(0.0, 2.8, 0.8)
-	lantern.add_to_group("night_lanterns")
-	add_child(lantern)
-
 	var fireflies := CPUParticles3D.new()
 	fireflies.position = Vector3(0.0, 2.0, 0.0)
-	fireflies.amount = 28
-	fireflies.lifetime = 3.6
+	fireflies.amount = 30
+	fireflies.lifetime = 3.8
 	fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	fireflies.emission_box_extents = Vector3(8.5, 2.0, 7.5)
-	fireflies.gravity = Vector3(0.0, 0.06, 0.0)
+	fireflies.gravity = Vector3(0.0, 0.05, 0.0)
 	var fm := SphereMesh.new()
-	fm.radius = 0.05
-	fm.height = 0.10
-	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = Color("#FDE047")
-	fmat.emission_enabled = true
-	fmat.emission = Color("#FDE047")
-	fmat.emission_energy_multiplier = 2.0
-	fm.material = fmat
+	fm.radius = 0.045
+	fm.height = 0.09
+	fm.material = CozyProps.clay_mat(Color("#FDE047"), 0.3, Color("#FDE047"), 2.0)
 	fireflies.mesh = fm
 	fireflies.add_to_group("night_fireflies")
 	add_child(fireflies)
-
-
-func _apply_3d_district_decorations(loadout: Dictionary) -> void:
-	if _decorations_root == null:
-		return
-	for child in _decorations_root.get_children():
-		child.queue_free()
-
-	var placed: Array = loadout.get("placed_decorations", [])
-	for dec_id_v in placed:
-		var dec_id := String(dec_id_v)
-		match dec_id:
-			"dec_desa_lanterns":
-				_decorations_root.add_child(_make_prop_cylinder(Vector3(-4.2, 1.4, -2.0), 0.12, 1.8, Color("#B45309")))
-				_decorations_root.add_child(_make_glow_orb(Vector3(-4.2, 2.35, -2.0), 0.28, Color("#FDE047")))
-			"dec_menara_banners":
-				_decorations_root.add_child(_make_prop_cylinder(Vector3(4.0, 1.5, -2.2), 0.08, 2.2, Color("#FEF3C7")))
-				var flag := MeshInstance3D.new()
-				var fbox := BoxMesh.new()
-				fbox.size = Vector3(0.9, 0.55, 0.06)
-				flag.mesh = fbox
-				flag.material_override = _matte_mat(Color("#A78BFA"), 0.7)
-				flag.position = Vector3(4.45, 2.3, -2.2)
-				_decorations_root.add_child(flag)
-			"dec_teluk_lighthouse":
-				_decorations_root.add_child(_make_prop_cylinder(Vector3(6.6, 1.6, 2.6), 0.42, 2.4, Color("#FFFFFF")))
-				_decorations_root.add_child(_make_glow_orb(Vector3(6.6, 2.95, 2.6), 0.34, Color("#38BDF8")))
-			"dec_pasar_pinwheels":
-				_decorations_root.add_child(_make_glow_orb(Vector3(-6.4, 2.0, 2.9), 0.38, Color("#F472B6")))
-			"dec_island_fireworks_arch":
-				for s in [-1.0, 1.0]:
-					_decorations_root.add_child(_make_prop_cylinder(Vector3(1.8 * s, 1.6, 2.5), 0.16, 2.4, Color("#FB923C")))
-				var top_bar := MeshInstance3D.new()
-				var tbox := BoxMesh.new()
-				tbox.size = Vector3(4.0, 0.32, 0.35)
-				top_bar.mesh = tbox
-				top_bar.material_override = _matte_mat(Color("#FACC15"), 0.55)
-				top_bar.position = Vector3(0.0, 2.9, 2.5)
-				_decorations_root.add_child(top_bar)
-
-
-func _make_prop_cylinder(pos: Vector3, radius: float, height: float, col: Color) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = radius
-	c.bottom_radius = radius * 1.15
-	c.height = height
-	m.mesh = c
-	m.material_override = _matte_mat(col, 0.8)
-	m.position = pos
-	return m
-
-
-func _make_glow_orb(pos: Vector3, radius: float, col: Color) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = radius
-	sph.height = radius * 2.0
-	m.mesh = sph
-	var mat := _matte_mat(col, 0.3)
-	mat.emission_enabled = true
-	mat.emission = col
-	mat.emission_energy_multiplier = 1.6
-	m.material_override = mat
-	m.position = pos
-	return m
 
 
 func _build_hub_hud() -> void:
@@ -910,36 +720,37 @@ func _build_hub_hud() -> void:
 	hud.name = "HubHUD"
 	add_child(hud)
 
-	# Top Bar
+	# --- TOP BAR: Left Cluster (Compact Pills) + Right Cluster (Icon + Short Label Pills) ---
 	var top_bar := HBoxContainer.new()
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_left = 14
-	top_bar.offset_top = 10
-	top_bar.offset_right = -14
-	top_bar.offset_bottom = 52
+	top_bar.offset_left = 18
+	top_bar.offset_top = 14
+	top_bar.offset_right = -18
+	top_bar.offset_bottom = 58
 	top_bar.add_theme_constant_override("separation", 8)
 	hud.add_child(top_bar)
 
+	# Top-Left Cluster
 	var title_btn := Button.new()
-	title_btn.text = "🏠 Judul"
+	title_btn.text = "<- Judul"
+	CozyUI.style_button(title_btn, "frosted", Color("#FFFBEB"), "home", 16)
 	title_btn.pressed.connect(func() -> void:
 		if GameManager:
 			GameManager.go_to_title()
 	)
 	top_bar.add_child(title_btn)
 
-	_stars_lbl = Label.new()
-	_stars_lbl.text = "⭐ 0"
-	_stars_lbl.add_theme_font_size_override("font_size", 18)
-	top_bar.add_child(_stars_lbl)
+	var star_pill := CozyUI.make_stat_pill("star", "0", Color("#FDE047"))
+	_stars_lbl = star_pill["label"]
+	top_bar.add_child(star_pill["panel"])
 
-	_coins_lbl = Label.new()
-	_coins_lbl.text = "🪙 0"
-	_coins_lbl.add_theme_font_size_override("font_size", 18)
-	top_bar.add_child(_coins_lbl)
+	var coin_pill := CozyUI.make_stat_pill("coin", "0", Color("#FBBF24"))
+	_coins_lbl = coin_pill["label"]
+	top_bar.add_child(coin_pill["panel"])
 
 	_grade_btn = Button.new()
-	_grade_btn.text = "🎒 Kls 1"
+	_grade_btn.text = "Kelas 1"
+	CozyUI.style_button(_grade_btn, "frosted", Color("#4ADE80"), "grade", 17)
 	_grade_btn.pressed.connect(_cycle_grade)
 	top_bar.add_child(_grade_btn)
 
@@ -947,8 +758,10 @@ func _build_hub_hud() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
 
+	# Top-Right Cluster
 	var kronik_btn := Button.new()
-	kronik_btn.text = "📖 Kronik"
+	kronik_btn.text = "Kronik"
+	CozyUI.style_button(kronik_btn, "frosted", Color("#A78BFA"), "book", 17)
 	kronik_btn.pressed.connect(func() -> void:
 		if _chronicle_modal:
 			_chronicle_modal.call("open_book")
@@ -956,7 +769,8 @@ func _build_hub_hud() -> void:
 	top_bar.add_child(kronik_btn)
 
 	var quest_btn := Button.new()
-	quest_btn.text = "📜 Quest"
+	quest_btn.text = "Quest"
+	CozyUI.style_button(quest_btn, "frosted", Color("#4ADE80"), "quest", 17)
 	quest_btn.pressed.connect(func() -> void:
 		if _quest_modal:
 			_quest_modal.call("open_quests", "main")
@@ -964,17 +778,20 @@ func _build_hub_hud() -> void:
 	top_bar.add_child(quest_btn)
 
 	var mart_btn := Button.new()
-	mart_btn.text = "🏪 MathMart"
+	mart_btn.text = "MathMart"
+	CozyUI.style_button(mart_btn, "primary", Color("#F59E0B"), "shop", 18)
 	mart_btn.pressed.connect(open_mathmart)
 	top_bar.add_child(mart_btn)
 
 	_cam_btn = Button.new()
-	_cam_btn.text = "🎥 Ikuti Si 0"
+	_cam_btn.text = "Ikuti"
+	CozyUI.style_button(_cam_btn, "frosted", Color("#38BDF8"), "camera", 17)
 	_cam_btn.pressed.connect(_toggle_camera_mode)
 	top_bar.add_child(_cam_btn)
 
 	_time_btn = Button.new()
-	_time_btn.text = "🕒 Waktu"
+	_time_btn.text = "Waktu"
+	CozyUI.style_button(_time_btn, "frosted", Color("#F59E0B"), "clock", 17)
 	_time_btn.pressed.connect(func() -> void:
 		if DayNightCycle:
 			DayNightCycle.cycle_demo_phase()
@@ -984,64 +801,112 @@ func _build_hub_hud() -> void:
 	)
 	top_bar.add_child(_time_btn)
 
-	# District Quick-Access Row
-	var quick_row := HBoxContainer.new()
-	quick_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	quick_row.offset_left = 14
-	quick_row.offset_top = 58
-	quick_row.offset_right = -14
-	quick_row.offset_bottom = 94
-	quick_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	quick_row.add_theme_constant_override("separation", 8)
-	hud.add_child(quick_row)
+	# --- TOAST NOTIFICATION PILL ---
+	_toast_panel = PanelContainer.new()
+	_toast_panel.visible = false
+	_toast_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_toast_panel.offset_left = -280
+	_toast_panel.offset_right = 280
+	_toast_panel.offset_top = 70
+	_toast_panel.offset_bottom = 112
+	_toast_panel.add_theme_stylebox_override(
+		"panel",
+		CozyUI.make_pill_style(Color(0.09, 0.11, 0.22, 0.88), Color("#FACC15"), 18, 16, 8, 2, 8)
+	)
+	hud.add_child(_toast_panel)
 
-	for slug in ["desa_angka", "menara_logika", "teluk_geometri", "pasar_dunia_nyata"]:
-		var d_btn := Button.new()
-		d_btn.text = String(DISTRICT_VIEWS[slug]["name"])
-		d_btn.pressed.connect(select_district.bind(slug))
-		quick_row.add_child(d_btn)
+	_toast_lbl = Label.new()
+	_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_lbl.add_theme_color_override("font_color", Color("#FFFBEB"))
+	_toast_panel.add_child(_toast_lbl)
 
-	# Floating Clickable Proximity Prompt ([E] Bicara / Ambil)
-	_interact_btn = Button.new()
-	_interact_btn.visible = false
-	_interact_btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_interact_btn.offset_left = -180
-	_interact_btn.offset_right = 180
-	_interact_btn.offset_top = -120
-	_interact_btn.offset_bottom = -68
-	_interact_btn.add_theme_font_size_override("font_size", 18)
-	_interact_btn.pressed.connect(func() -> void:
+	# --- CONTEXTUAL INTERACTION PILL WITH AMBER [E] KEYCAP BADGE ---
+	_interact_pill = PanelContainer.new()
+	_interact_pill.visible = false
+	_interact_pill.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_interact_pill.offset_left = -195
+	_interact_pill.offset_right = 195
+	_interact_pill.offset_top = -142
+	_interact_pill.offset_bottom = -92
+	_interact_pill.add_theme_stylebox_override(
+		"panel",
+		CozyUI.make_pill_style(Color(0.08, 0.10, 0.19, 0.88), Color("#F59E0B"), 22, 14, 8, 2, 10)
+	)
+	hud.add_child(_interact_pill)
+
+	var int_btn := Button.new()
+	int_btn.flat = true
+	int_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	int_btn.pressed.connect(func() -> void:
 		if not _nearest_interactable.is_empty():
 			_execute_interactable(_nearest_interactable)
 	)
-	hud.add_child(_interact_btn)
+	_interact_pill.add_child(int_btn)
 
-	# Toast Banner
-	_toast_lbl = Label.new()
-	_toast_lbl.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast_lbl.offset_left = -340
-	_toast_lbl.offset_right = 340
-	_toast_lbl.offset_top = 102
-	_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_lbl.visible = false
-	hud.add_child(_toast_lbl)
+	var int_row := HBoxContainer.new()
+	int_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	int_row.add_theme_constant_override("separation", 10)
+	int_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_interact_pill.add_child(int_row)
 
-	# Bottom District Mini-Game Drawer
+	var keycap := PanelContainer.new()
+	keycap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	keycap.add_theme_stylebox_override(
+		"panel",
+		CozyUI.make_pill_style(Color("#F59E0B"), Color("#FEF3C7"), 10, 10, 3, 2, 2)
+	)
+	int_row.add_child(keycap)
+
+	var key_lbl := Label.new()
+	key_lbl.text = "E"
+	key_lbl.add_theme_font_size_override("font_size", 15)
+	key_lbl.add_theme_color_override("font_color", Color("#FFFBEB"))
+	keycap.add_child(key_lbl)
+
+	_interact_text_lbl = Label.new()
+	_interact_text_lbl.text = "Buka Kios MathMart Si 0"
+	_interact_text_lbl.add_theme_font_size_override("font_size", 16)
+	_interact_text_lbl.add_theme_color_override("font_color", Color("#FFFBEB"))
+	int_row.add_child(_interact_text_lbl)
+
+	# --- BOTTOM-CENTER FLOATING DISTRICT DOCK ---
+	_dock_panel = PanelContainer.new()
+	_dock_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_dock_panel.offset_left = -335
+	_dock_panel.offset_right = 335
+	_dock_panel.offset_top = -76
+	_dock_panel.offset_bottom = -16
+	_dock_panel.add_theme_stylebox_override(
+		"panel",
+		CozyUI.make_pill_style(Color(0.08, 0.10, 0.20, 0.78), Color(1, 1, 1, 0.20), 24, 12, 8, 2, 10)
+	)
+	hud.add_child(_dock_panel)
+
+	var dock_row := HBoxContainer.new()
+	dock_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	dock_row.add_theme_constant_override("separation", 8)
+	_dock_panel.add_child(dock_row)
+
+	for slug in ["desa_angka", "menara_logika", "teluk_geometri", "pasar_dunia_nyata"]:
+		var d_cfg: Dictionary = DISTRICT_VIEWS[slug]
+		var d_btn := Button.new()
+		d_btn.text = String(d_cfg["short_name"])
+		d_btn.custom_minimum_size = Vector2(148, 42)
+		d_btn.add_theme_font_size_override("font_size", 15)
+		CozyUI.style_button(d_btn, "accent", d_cfg["primary"])
+		d_btn.pressed.connect(select_district.bind(slug))
+		dock_row.add_child(d_btn)
+
+	# --- BOTTOM DISTRICT MINI-GAME DRAWER (replaces dock while open) ---
 	_drawer_panel = PanelContainer.new()
 	_drawer_panel.name = "DistrictDrawer"
 	_drawer_panel.visible = false
 	_drawer_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_drawer_panel.offset_left = 20
-	_drawer_panel.offset_right = -20
-	_drawer_panel.offset_top = -230
-	_drawer_panel.offset_bottom = -16
-	var d_style := StyleBoxFlat.new()
-	d_style.bg_color = Color("#FFFBEB")
-	d_style.border_color = Color("#38BDF8")
-	d_style.set_border_width_all(4)
-	d_style.set_corner_radius_all(18)
-	d_style.set_content_margin_all(16)
-	_drawer_panel.add_theme_stylebox_override("panel", d_style)
+	_drawer_panel.offset_left = 24
+	_drawer_panel.offset_right = -24
+	_drawer_panel.offset_top = -238
+	_drawer_panel.offset_bottom = -18
+	CozyUI.style_modal_card(_drawer_panel, Color("#38BDF8"))
 	hud.add_child(_drawer_panel)
 
 	var dv := VBoxContainer.new()
@@ -1061,7 +926,8 @@ func _build_hub_hud() -> void:
 	d_hdr.add_child(d_sp)
 
 	var close_drawer_btn := Button.new()
-	close_drawer_btn.text = "✕ Tutup"
+	close_drawer_btn.text = "Tutup"
+	CozyUI.style_button(close_drawer_btn, "frosted")
 	close_drawer_btn.pressed.connect(deselect_district)
 	d_hdr.add_child(close_drawer_btn)
 
@@ -1078,11 +944,89 @@ func _build_hub_hud() -> void:
 	h_scroll.add_child(_drawer_games_hbox)
 
 
+func _make_clean_label3d(txt: String, local_pos: Vector3, size_px: int, tint: Color) -> Label3D:
+	var lbl := Label3D.new()
+	lbl.text = txt
+	lbl.font_size = size_px
+	lbl.modulate = tint
+	lbl.outline_modulate = Color(0.08, 0.10, 0.20, 0.90)
+	lbl.outline_size = 7
+	lbl.position = local_pos
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	return lbl
+
+
+func _sync_story_visuals(st: Dictionary) -> void:
+	var crystals: Array = st.get("crystals_unlocked", [false, false, false, false])
+	for i in range(mini(crystals.size(), _crystal_orbs.size())):
+		var lit: bool = bool(crystals[i])
+		var orb := _crystal_orbs[i]
+		var mat := orb.material_override as StandardMaterial3D
+		if mat:
+			var lit_col: Color = orb.get_meta("lit_color")
+			mat.albedo_color = lit_col if lit else Color("#94A3B8")
+			mat.emission_enabled = lit
+			mat.emission_energy_multiplier = 1.8 if lit else 0.0
+		if i < _crystal_lights.size():
+			_crystal_lights[i].light_energy = 1.7 if lit else 0.0
+
+	var unlocked_logs: Array = st.get("lore_logs_unlocked", [])
+	if _lore_shards_root:
+		for shard in _lore_shards_root.get_children():
+			shard.visible = not unlocked_logs.has(shard.name)
+
+
+func _apply_3d_district_decorations(loadout: Dictionary) -> void:
+	if _decorations_root == null:
+		return
+	for child in _decorations_root.get_children():
+		child.queue_free()
+
+	var placed: Array = loadout.get("placed_decorations", [])
+	for dec_id_v in placed:
+		match String(dec_id_v):
+			"dec_desa_lanterns":
+				_decorations_root.add_child(CozyProps.build_lamp_post(Vector3(-4.4, 0.42, -2.0)))
+			"dec_menara_banners":
+				var pole := MeshInstance3D.new()
+				var pc := CylinderMesh.new()
+				pc.top_radius = 0.06
+				pc.bottom_radius = 0.08
+				pc.height = 2.2
+				pole.mesh = pc
+				pole.material_override = CozyProps.clay_mat(Color("#FEF3C7"), 0.8)
+				pole.position = Vector3(4.2, 1.5, -2.2)
+				_decorations_root.add_child(pole)
+			"dec_teluk_lighthouse":
+				_decorations_root.add_child(CozyProps.build_lamp_post(Vector3(6.8, 0.35, 2.7)))
+			"dec_pasar_pinwheels":
+				_decorations_root.add_child(CozyProps.build_lamp_post(Vector3(-6.4, 0.42, 3.0)))
+			"dec_island_fireworks_arch":
+				_decorations_root.add_child(CozyProps.build_lamp_post(Vector3(-1.8, 0.42, 2.4)))
+				_decorations_root.add_child(CozyProps.build_lamp_post(Vector3(1.8, 0.42, 2.4)))
+
+
+func _is_lore_already_unlocked(lore_id: String) -> bool:
+	if GameManager == null:
+		return false
+	return GameManager.get_story_state().get("lore_logs_unlocked", []).has(lore_id)
+
+
+func _is_any_modal_open() -> bool:
+	return (
+		(_mathmart_modal and _mathmart_modal.visible)
+		or (_dialogue_overlay and _dialogue_overlay.visible)
+		or (_chronicle_modal and _chronicle_modal.visible)
+		or (_quest_modal and _quest_modal.visible)
+	)
+
+
 func _toggle_camera_mode() -> void:
 	_follow_camera_mode = not _follow_camera_mode
 	_selected_district = ""
 	_drawer_panel.visible = false
-	_cam_btn.text = "🎥 Ikuti Si 0" if _follow_camera_mode else "🗺️ Peta Atas"
+	_dock_panel.visible = true
+	_cam_btn.text = "Ikuti" if _follow_camera_mode else "Peta"
 	if not _follow_camera_mode:
 		_focus_camera(OVERVIEW_CAM_POS, OVERVIEW_LOOK_AT, 0.70)
 
@@ -1103,6 +1047,7 @@ func select_district(slug: String) -> void:
 func deselect_district() -> void:
 	_selected_district = ""
 	_drawer_panel.visible = false
+	_dock_panel.visible = true
 	if GameManager:
 		GameManager.enter_district("")
 	if not _follow_camera_mode:
@@ -1121,12 +1066,9 @@ func _populate_district_drawer(district_slug: String) -> void:
 	var snap: Dictionary = GameManager.get_economy_snapshot() if GameManager else {}
 	var best_stars: Dictionary = snap.get("best_stars_by_game", {})
 
-	_drawer_title.text = "🏝️ %s — Kelas %d" % [String(cfg["name"]), grade]
-	_drawer_subtitle.text = "Pilih permainan (semua 17 mini-game siap dimainkan! · 5 soal per sesi):"
-
-	var panel_style := _drawer_panel.get_theme_stylebox("panel")
-	if panel_style is StyleBoxFlat:
-		(panel_style as StyleBoxFlat).border_color = cfg["primary"]
+	_drawer_title.text = "%s — Kelas %d" % [String(cfg["name"]), grade]
+	_drawer_subtitle.text = "Pilih permainan di bawah (5 soal per sesi · hadiah Bintang & Koin):"
+	CozyUI.style_modal_card(_drawer_panel, cfg["primary"])
 
 	for child in _drawer_games_hbox.get_children():
 		child.queue_free()
@@ -1149,18 +1091,15 @@ func _populate_district_drawer(district_slug: String) -> void:
 		var n_max: int = int(g_params.get("number_max", 20))
 
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(210, 118)
-		var cs := StyleBoxFlat.new()
-		cs.bg_color = Color("#FFFFFF")
-		cs.border_color = cfg["primary"]
-		cs.set_border_width_all(2)
-		cs.set_corner_radius_all(12)
-		cs.set_content_margin_all(10)
-		card.add_theme_stylebox_override("panel", cs)
+		card.custom_minimum_size = Vector2(215, 126)
+		card.add_theme_stylebox_override(
+			"panel",
+			CozyUI.make_pill_style(Color("#FFFFFF"), cfg["primary"], 14, 12, 10, 2, 4)
+		)
 		_drawer_games_hbox.add_child(card)
 
 		var cv := VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 4)
+		cv.add_theme_constant_override("separation", 5)
 		card.add_child(cv)
 
 		var t_lbl := Label.new()
@@ -1170,23 +1109,32 @@ func _populate_district_drawer(district_slug: String) -> void:
 		cv.add_child(t_lbl)
 
 		var sub_lbl := Label.new()
-		sub_lbl.text = "%s · %d–%d" % [String(g.get("indonesian_subtitle", "")), n_min, n_max]
+		sub_lbl.text = "%s (%d-%d)" % [String(g.get("indonesian_subtitle", "")), n_min, n_max]
 		sub_lbl.add_theme_font_size_override("font_size", 12)
 		sub_lbl.add_theme_color_override("font_color", Color("#475569"))
 		cv.add_child(sub_lbl)
 
-		var star_lbl := Label.new()
-		star_lbl.text = "⭐".repeat(earned_stars) + "☆".repeat(maxi(3 - earned_stars, 0))
-		cv.add_child(star_lbl)
+		# Crisp SVG star indicators (ZERO tofu boxes)
+		var star_row := HBoxContainer.new()
+		star_row.add_theme_constant_override("separation", 3)
+		for si in range(3):
+			var st_tex := TextureRect.new()
+			st_tex.texture = CozyUI.get_icon("star" if si < earned_stars else "star_empty", 18)
+			st_tex.custom_minimum_size = Vector2(18, 18)
+			st_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			star_row.add_child(st_tex)
+		cv.add_child(star_row)
 
 		var play_btn := Button.new()
-		play_btn.text = "▶ Main!"
+		play_btn.text = "Main!"
+		CozyUI.style_button(play_btn, "primary", cfg["primary"], "play", 15)
 		play_btn.pressed.connect(func() -> void:
 			if GameManager:
 				GameManager.launch_minigame_scene(g_id, district_slug)
 		)
 		cv.add_child(play_btn)
 
+	_dock_panel.visible = false
 	_drawer_panel.visible = true
 
 
@@ -1212,14 +1160,14 @@ func _cycle_grade() -> void:
 
 func _on_currency_changed(stars: int, coins: int) -> void:
 	if _stars_lbl:
-		_stars_lbl.text = "⭐ %d" % stars
+		_stars_lbl.text = str(stars)
 	if _coins_lbl:
-		_coins_lbl.text = "🪙 %d" % coins
+		_coins_lbl.text = str(coins)
 
 
 func _on_grade_changed(grade: int) -> void:
 	if _grade_btn:
-		_grade_btn.text = "🎒 Kls %d" % grade
+		_grade_btn.text = "Kelas %d" % grade
 	if not _selected_district.is_empty():
 		_populate_district_drawer(_selected_district)
 
@@ -1228,7 +1176,12 @@ func _on_phase_changed(_p: int, _n: String) -> void:
 	_update_time_btn()
 
 
-func _on_clock_updated(_h: int, _m: int, _s: int, _prog: float) -> void:
+func _on_clock_updated(hour: int, minute: int, _s: int, _prog: float) -> void:
+	if _clock_minute_hand:
+		_clock_minute_hand.rotation.z = -TAU * (float(minute) / 60.0)
+	if _clock_hour_hand:
+		var h12: float = float(hour % 12) + float(minute) / 60.0
+		_clock_hour_hand.rotation.z = -TAU * (h12 / 12.0)
 	_update_time_btn()
 
 
@@ -1236,22 +1189,15 @@ func _update_time_btn() -> void:
 	if _time_btn == null or DayNightCycle == null:
 		return
 	var mode := "Demo" if DayNightCycle.demo_override_enabled else "Real"
-	_time_btn.text = "🕒 %s (%s)" % [DayNightCycle.get_phase_name(), mode]
+	_time_btn.text = "%s (%s)" % [DayNightCycle.get_phase_name(), mode]
 
 
 func _show_toast(msg: String) -> void:
-	if _toast_lbl == null:
+	if _toast_lbl == null or _toast_panel == null:
 		return
 	_toast_lbl.text = msg
-	_toast_lbl.visible = true
+	_toast_panel.visible = true
 	get_tree().create_timer(3.6).timeout.connect(func() -> void:
-		if is_instance_valid(_toast_lbl):
-			_toast_lbl.visible = false
+		if is_instance_valid(_toast_panel):
+			_toast_panel.visible = false
 	)
-
-
-func _matte_mat(col: Color, roughness: float = 0.82) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = roughness
-	return m

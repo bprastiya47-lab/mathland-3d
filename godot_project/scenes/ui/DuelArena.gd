@@ -2,11 +2,12 @@ extends Node3D
 ## Non-Violent Turn-Based 3D Math Duel Arena for **THE ZERO PARADOX**.
 ##
 ## Frames Si 0 vs. the Act opponent (`Si 1`, `Timbangan Bayangan`, `Si 9`, `Cermin Pasar`,
-## or 3-phase `Absolute Null`) with a 0–100% Harmony Bar, 3-streak `Ledakan Kristal` special
-## move, Si 0 scaffolding hint, 🔊 TTS button, and post-victory Crystal unlock + Dialogue.
+## or 3-phase `Absolute Null`) with a 0-100% Harmony Bar, 3-streak `Ledakan Kristal` special
+## move, Si 0 scaffolding hint, SVG TTS button, and post-victory Crystal unlock + Dialogue.
 
 const Si0MascotScript = preload("res://scripts/mascot/Si0Mascot.gd")
 const DialogueScene = preload("res://scenes/ui/DialogueOverlay.tscn")
+const CozyUI = preload("res://scripts/ui/CozyUI.gd")
 
 @onready var camera: Camera3D = $Camera3D
 @onready var sun_light: DirectionalLight3D = $DirectionalLight3D
@@ -73,9 +74,15 @@ func _setup_sky() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.65
 	env.ambient_light_color = Color("#E0E7FF")
-	env.ambient_light_energy = 0.80
+	env.ambient_light_energy = 0.85
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.98
+	env.glow_enabled = true
+	env.glow_intensity = 0.45
+	env.glow_hdr_threshold = 1.05
 	world_env.environment = env
 
 
@@ -87,7 +94,7 @@ func _build_3d_arena() -> void:
 	sc.bottom_radius = 6.8
 	sc.height = 0.6
 	stage.mesh = sc
-	stage.material_override = _matte_mat(Color("#FEF3C7"), 0.84)
+	stage.material_override = _matte_mat(Color("#E9D8B4"), 0.85)
 	stage.position = Vector3(0.0, -0.3, 0.0)
 	add_child(stage)
 
@@ -100,7 +107,7 @@ func _build_3d_arena() -> void:
 	var rmat := _matte_mat(Color("#FACC15"), 0.4)
 	rmat.emission_enabled = true
 	rmat.emission = Color("#FACC15")
-	rmat.emission_energy_multiplier = 0.9
+	rmat.emission_energy_multiplier = 1.25
 	ring.material_override = rmat
 	ring.position = Vector3(0.0, 0.05, 0.0)
 	add_child(ring)
@@ -124,17 +131,18 @@ func _setup_opponent_visual(duel_id: String, accent: Color) -> void:
 	match duel_id:
 		"si1_rival":
 			var body := MeshInstance3D.new()
-			var b := BoxMesh.new()
-			b.size = Vector3(0.75, 2.2, 0.75)
+			var b := CapsuleMesh.new()
+			b.radius = 0.42
+			b.height = 2.1
 			body.mesh = b
-			body.material_override = _matte_mat(accent, 0.65)
+			body.material_override = _matte_mat(accent, 0.72)
 			_opponent_root.add_child(body)
 		"shadow_scale":
 			var beam := MeshInstance3D.new()
 			var b := BoxMesh.new()
 			b.size = Vector3(2.6, 0.25, 0.4)
 			beam.mesh = b
-			beam.material_override = _matte_mat(accent, 0.60)
+			beam.material_override = _matte_mat(accent, 0.68)
 			_opponent_root.add_child(beam)
 		"si9_council":
 			var top := MeshInstance3D.new()
@@ -144,7 +152,7 @@ func _setup_opponent_visual(duel_id: String, accent: Color) -> void:
 			top.mesh = t
 			top.rotation_degrees.x = 90.0
 			top.position.y = 0.45
-			top.material_override = _matte_mat(accent, 0.60)
+			top.material_override = _matte_mat(accent, 0.68)
 			_opponent_root.add_child(top)
 			var stem := MeshInstance3D.new()
 			var c := CylinderMesh.new()
@@ -153,14 +161,14 @@ func _setup_opponent_visual(duel_id: String, accent: Color) -> void:
 			c.height = 1.6
 			stem.mesh = c
 			stem.position = Vector3(0.45, -0.2, 0.0)
-			stem.material_override = _matte_mat(accent, 0.60)
+			stem.material_override = _matte_mat(accent, 0.68)
 			_opponent_root.add_child(stem)
 		"market_mirror":
 			var frame := MeshInstance3D.new()
 			var b := BoxMesh.new()
 			b.size = Vector3(1.5, 2.1, 0.24)
 			frame.mesh = b
-			frame.material_override = _matte_mat(accent, 0.35)
+			frame.material_override = _matte_mat(accent, 0.42)
 			_opponent_root.add_child(frame)
 		_:
 			# Absolute Null: Radiant multi-ring vortex
@@ -174,7 +182,7 @@ func _setup_opponent_visual(duel_id: String, accent: Color) -> void:
 				var m := _matte_mat(accent if i == 0 else Color("#A78BFA"), 0.35)
 				m.emission_enabled = true
 				m.emission = accent
-				m.emission_energy_multiplier = 1.1
+				m.emission_energy_multiplier = 1.35
 				orb.material_override = m
 				_opponent_root.add_child(orb)
 
@@ -190,35 +198,37 @@ func _build_duel_hud() -> void:
 	top.offset_left = 18
 	top.offset_right = -18
 	top.offset_top = 12
-	top.offset_bottom = 112
-	var ts := StyleBoxFlat.new()
-	ts.bg_color = Color("#FFFBEB")
-	ts.border_color = Color("#FACC15")
-	ts.set_border_width_all(3)
-	ts.set_corner_radius_all(16)
-	ts.set_content_margin_all(12)
-	top.add_theme_stylebox_override("panel", ts)
+	top.offset_bottom = 114
+	CozyUI.style_modal_card(top, Color("#FACC15"))
 	hud.add_child(top)
 
 	var tv := VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 6)
+	tv.add_theme_constant_override("separation", 8)
 	top.add_child(tv)
 
 	var row1 := HBoxContainer.new()
 	row1.add_theme_constant_override("separation", 12)
+	row1.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.add_child(row1)
 
 	var back_btn := Button.new()
-	back_btn.text = "← Peta"
+	back_btn.text = "Peta"
+	CozyUI.style_button(back_btn, "frosted", Color("#38BDF8"), "home", 16)
 	back_btn.pressed.connect(func() -> void:
 		if GameManager:
 			GameManager.go_to_hub()
 	)
 	row1.add_child(back_btn)
 
+	var opp_icon := TextureRect.new()
+	opp_icon.texture = CozyUI.get_icon("crystal", 22)
+	opp_icon.custom_minimum_size = Vector2(22, 22)
+	opp_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row1.add_child(opp_icon)
+
 	_opponent_lbl = Label.new()
-	_opponent_lbl.text = "⚔️ Duel Harmoni"
-	_opponent_lbl.add_theme_font_size_override("font_size", 20)
+	_opponent_lbl.text = "Duel Harmoni"
+	_opponent_lbl.add_theme_font_size_override("font_size", 19)
 	_opponent_lbl.add_theme_color_override("font_color", Color("#1E293B"))
 	row1.add_child(_opponent_lbl)
 
@@ -228,20 +238,24 @@ func _build_duel_hud() -> void:
 
 	_phase_lbl = Label.new()
 	_phase_lbl.text = "Fase 1/1"
+	_phase_lbl.add_theme_font_size_override("font_size", 15)
 	_phase_lbl.add_theme_color_override("font_color", Color("#6D28D9"))
 	row1.add_child(_phase_lbl)
 
 	_streak_lbl = Label.new()
-	_streak_lbl.text = "🔥 Streak: 0/3"
+	_streak_lbl.text = "Streak: 0/3"
+	_streak_lbl.add_theme_font_size_override("font_size", 15)
 	_streak_lbl.add_theme_color_override("font_color", Color("#EA580C"))
 	row1.add_child(_streak_lbl)
 
 	var row2 := HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 10)
+	row2.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.add_child(row2)
 
 	var h_title := Label.new()
-	h_title.text = "💚 Harmoni:"
+	h_title.text = "Harmoni:"
+	h_title.add_theme_font_size_override("font_size", 15)
 	h_title.add_theme_color_override("font_color", Color("#047857"))
 	row2.add_child(h_title)
 
@@ -250,11 +264,12 @@ func _build_duel_hud() -> void:
 	_harmony_bar.value = 0.0
 	_harmony_bar.show_percentage = false
 	_harmony_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_harmony_bar.custom_minimum_size = Vector2(0, 22)
+	_harmony_bar.custom_minimum_size = Vector2(0, 20)
 	row2.add_child(_harmony_bar)
 
 	_harmony_pct_lbl = Label.new()
 	_harmony_pct_lbl.text = "0%"
+	_harmony_pct_lbl.add_theme_font_size_override("font_size", 15)
 	_harmony_pct_lbl.add_theme_color_override("font_color", Color("#047857"))
 	row2.add_child(_harmony_pct_lbl)
 
@@ -263,15 +278,9 @@ func _build_duel_hud() -> void:
 	bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bot.offset_left = 18
 	bot.offset_right = -18
-	bot.offset_top = -220
+	bot.offset_top = -228
 	bot.offset_bottom = -14
-	var bs := StyleBoxFlat.new()
-	bs.bg_color = Color("#FFFBEB")
-	bs.border_color = Color("#A78BFA")
-	bs.set_border_width_all(3)
-	bs.set_corner_radius_all(18)
-	bs.set_content_margin_all(14)
-	bot.add_theme_stylebox_override("panel", bs)
+	CozyUI.style_modal_card(bot, Color("#A78BFA"))
 	hud.add_child(bot)
 
 	var bv := VBoxContainer.new()
@@ -280,19 +289,22 @@ func _build_duel_hud() -> void:
 
 	var q_row := HBoxContainer.new()
 	q_row.add_theme_constant_override("separation", 10)
+	q_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	bv.add_child(q_row)
 
 	_question_lbl = Label.new()
 	_question_lbl.text = "Memuat tantangan Duel..."
 	_question_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_question_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_question_lbl.add_theme_font_size_override("font_size", 19)
+	_question_lbl.add_theme_font_size_override("font_size", 18)
 	_question_lbl.add_theme_color_override("font_color", Color("#0F172A"))
 	q_row.add_child(_question_lbl)
 
 	var tts_btn := Button.new()
-	tts_btn.text = "🔊"
+	tts_btn.text = ""
+	tts_btn.tooltip_text = "Bacakan soal"
 	tts_btn.custom_minimum_size = Vector2(46, 44)
+	CozyUI.style_button(tts_btn, "accent", Color("#38BDF8"), "sound", 20)
 	tts_btn.pressed.connect(func() -> void:
 		if AudioManager:
 			AudioManager.speak_text(_current_tts)
@@ -300,8 +312,9 @@ func _build_duel_hud() -> void:
 	q_row.add_child(tts_btn)
 
 	_feedback_lbl = Label.new()
-	_feedback_lbl.text = "⚪ Si 0: Jawab soal dengan tenang untuk mengisi Harmoni 100%!"
+	_feedback_lbl.text = "Si 0: Jawab soal dengan tenang untuk mengisi Harmoni 100%!"
 	_feedback_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_feedback_lbl.add_theme_font_size_override("font_size", 14)
 	_feedback_lbl.add_theme_color_override("font_color", Color("#7C2D12"))
 	bv.add_child(_feedback_lbl)
 
@@ -316,24 +329,27 @@ func _build_duel_hud() -> void:
 	bv.add_child(actions)
 
 	var hint_btn := Button.new()
-	hint_btn.text = "💡 Petunjuk Si 0"
+	hint_btn.text = "Petunjuk Si 0"
+	CozyUI.style_button(hint_btn, "cream", Color("#F59E0B"), "hint", 16)
 	hint_btn.pressed.connect(func() -> void:
 		if GameManager:
 			var h := GameManager.request_duel_hint()
 			if not h.is_empty():
-				_feedback_lbl.text = "💡 Petunjuk Si 0: %s" % h
+				_feedback_lbl.text = "Petunjuk Si 0: %s" % h
 	)
 	actions.add_child(hint_btn)
 
 	_burst_btn = Button.new()
-	_burst_btn.text = "✨ Ledakan Kristal (Perlu 3 Streak)"
+	_burst_btn.text = "Ledakan Kristal (Perlu 3 Streak)"
 	_burst_btn.disabled = true
+	CozyUI.style_button(_burst_btn, "frosted", Color("#FACC15"), "crystal", 16)
 	_burst_btn.pressed.connect(_on_crystal_burst_pressed)
 	actions.add_child(_burst_btn)
 
 	_return_btn = Button.new()
-	_return_btn.text = "🗺️ Kembali ke Hub Pulau"
+	_return_btn.text = "Kembali ke Hub Pulau"
 	_return_btn.visible = false
+	CozyUI.style_button(_return_btn, "primary", Color("#22C55E"), "home", 16)
 	_return_btn.pressed.connect(func() -> void:
 		if GameManager:
 			GameManager.go_to_hub()
@@ -342,7 +358,7 @@ func _build_duel_hud() -> void:
 
 
 func _render_duel_state(duel_data: Dictionary) -> void:
-	_opponent_lbl.text = "⚔️ %s — %s" % [
+	_opponent_lbl.text = "%s - %s" % [
 		String(duel_data.get("opponent_name", "")),
 		String(duel_data.get("opponent_title", "")),
 	]
@@ -377,8 +393,9 @@ func _render_question(q: Dictionary) -> void:
 func _add_choice_btn(label_txt: String, ans_val: int) -> void:
 	var btn := Button.new()
 	btn.text = label_txt
-	btn.custom_minimum_size = Vector2(126, 50)
-	btn.add_theme_font_size_override("font_size", 20)
+	btn.custom_minimum_size = Vector2(126, 48)
+	btn.add_theme_font_size_override("font_size", 19)
+	CozyUI.style_button(btn, "cream", Color("#F59E0B"))
 	btn.pressed.connect(_on_answer_pressed.bind(ans_val))
 	_choices_hbox.add_child(btn)
 
@@ -411,7 +428,7 @@ func _handle_duel_response(resp: Dictionary) -> void:
 	_feedback_lbl.text = String(out.get("feedback_message", ""))
 	var hint: Variant = out.get("hint_text", null)
 	if hint is String and not hint.is_empty():
-		_feedback_lbl.text += "\n💡 %s" % hint
+		_feedback_lbl.text += "\nPetunjuk: %s" % hint
 
 	if bool(out.get("is_correct", false)) and _si0:
 		_si0.trigger_360_jump()
@@ -440,9 +457,10 @@ func _update_bars(harmony: int, phase: int, total_phases: int, streak: int, burs
 	_harmony_bar.value = float(harmony)
 	_harmony_pct_lbl.text = "%d%%" % harmony
 	_phase_lbl.text = "Fase %d/%d" % [phase, total_phases]
-	_streak_lbl.text = "🔥 Streak: %d/3" % mini(streak, 3)
+	_streak_lbl.text = "Streak: %d/3" % mini(streak, 3)
 	_burst_btn.disabled = not burst_ready
-	_burst_btn.text = "✨ LEDAKAN KRISTAL SIAP!" if burst_ready else "✨ Ledakan Kristal (%d/3)" % mini(streak, 3)
+	_burst_btn.text = "LEDAKAN KRISTAL SIAP!" if burst_ready else "Ledakan Kristal (%d/3)" % mini(streak, 3)
+	CozyUI.style_button(_burst_btn, "primary" if burst_ready else "frosted", Color("#F59E0B"), "crystal", 16)
 
 
 func _matte_mat(col: Color, roughness: float = 0.78) -> StandardMaterial3D:

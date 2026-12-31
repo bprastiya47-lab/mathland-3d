@@ -131,7 +131,7 @@ func _build_place_value_dial_ui() -> void:
 	row.add_child(reset_b)
 
 	var go_b := Button.new()
-	go_b.text = "Naik! ✓"
+	go_b.text = "Naik!"
 	go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go_b.pressed.connect(func() -> void:
 		_on_answer_selected(_dial_value)
