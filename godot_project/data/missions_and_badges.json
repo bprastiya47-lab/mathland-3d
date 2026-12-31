@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "active_daily_mission_slots": 3,
+  "daily_mission_templates": [
+    {
+      "id": "dm_play_1_session",
+      "title": "Petualangan Hari Ini",
+      "description": "Selesaikan 1 sesi permainan di distrik mana saja.",
+      "trigger": "complete_sessions",
+      "target": 1,
+      "reward_coins": 25,
+      "district_filter": null
+    },
+    {
+      "id": "dm_play_2_sessions",
+      "title": "Penjelajah Semangat",
+      "description": "Selesaikan 2 sesi permainan hari ini.",
+      "trigger": "complete_sessions",
+      "target": 2,
+      "reward_coins": 40,
+      "district_filter": null
+    },
+    {
+      "id": "dm_correct_10",
+      "title": "Sepuluh Langkah Tepat",
+      "description": "Jawab 10 soal matematika dengan tepat.",
+      "trigger": "correct_answers",
+      "target": 10,
+      "reward_coins": 30,
+      "district_filter": null
+    },
+    {
+      "id": "dm_streak_3",
+      "title": "Tiga Bintang Beruntun",
+      "description": "Raih 3 jawaban benar berturut-turut dalam satu sesi.",
+      "trigger": "reach_streak",
+      "target": 3,
+      "reward_coins": 25,
+      "district_filter": null
+    },
+    {
+      "id": "dm_visit_desa_angka",
+      "title": "Sahabat Desa Angka",
+      "description": "Mainkan 1 permainan di Desa Angka & Operasi.",
+      "trigger": "complete_district_session",
+      "target": 1,
+      "reward_coins": 25,
+      "district_filter": "desa_angka"
+    },
+    {
+      "id": "dm_visit_menara_logika",
+      "title": "Pemecah Pola Menara",
+      "description": "Mainkan 1 permainan di Menara Logika & Pola.",
+      "trigger": "complete_district_session",
+      "target": 1,
+      "reward_coins": 25,
+      "district_filter": "menara_logika"
+    },
+    {
+      "id": "dm_visit_teluk_geometri",
+      "title": "Nahkoda Teluk Geometri",
+      "description": "Mainkan 1 permainan di Teluk Geometri & Ukuran.",
+      "trigger": "complete_district_session",
+      "target": 1,
+      "reward_coins": 25,
+      "district_filter": "teluk_geometri"
+    },
+    {
+      "id": "dm_visit_pasar",
+      "title": "Pembeli Cerdas Pasar",
+      "description": "Mainkan 1 permainan di Pasar Dunia Nyata.",
+      "trigger": "complete_district_session",
+      "target": 1,
+      "reward_coins": 25,
+      "district_filter": "pasar_dunia_nyata"
+    },
+    {
+      "id": "dm_try_again_hero",
+      "title": "Pantang Menyerah!",
+      "description": "Tetap selesaikan sesi sampai soal ke-5 meski sempat mencoba ulang.",
+      "trigger": "complete_session_after_retry",
+      "target": 1,
+      "reward_coins": 30,
+      "district_filter": null
+    },
+    {
+      "id": "dm_interact_si0",
+      "title": "Sapa Si 0!",
+      "description": "Ajak Si 0 melompat ceria sebanyak 3 kali di Pulau Hub atau Layar Judul.",
+      "trigger": "interact_si0_clicks",
+      "target": 3,
+      "reward_coins": 15,
+      "district_filter": null
+    }
+  ],
+  "achievement_badges": [
+    {
+      "id": "badge_first_step",
+      "title": "Langkah Pertama",
+      "description": "Menyelesaikan permainan pertamamu di MathLand 3D!",
+      "category": "exploration",
+      "psychology_pillar": "Skinner: Early Mastery Reinforcement",
+      "condition": { "kind": "total_sessions_completed", "threshold": 1 },
+      "bonus_coins": 20
+    },
+    {
+      "id": "badge_zero_is_hero",
+      "title": "Sahabat Si 0 (Zero is Not Failure!)",
+      "description": "Menyelesaikan seluruh 5 soal dengan penuh semangat meski sempat menjawab salah.",
+      "category": "growth_mindset",
+      "psychology_pillar": "Dweck & Si 0 Philosophy: Growth Mindset",
+      "condition": { "kind": "sessions_completed_with_retry", "threshold": 1 },
+      "bonus_coins": 30
+    },
+    {
+      "id": "badge_streak_spark",
+      "title": "Percikan Beruntun",
+      "description": "Mencapai 5 jawaban benar berturut-turut dalam satu sesi!",
+      "category": "mastery",
+      "psychology_pillar": "Skinner: Fluency Reinforcement",
+      "condition": { "kind": "highest_streak", "threshold": 5 },
+      "bonus_coins": 35
+    },
+    {
+      "id": "badge_four_districts",
+      "title": "Penjelajah 4 Distrik",
+      "description": "Mencoba setidaknya 1 permainan di masing-masing dari 4 distrik MathLand 3D.",
+      "category": "exploration",
+      "psychology_pillar": "Piaget: Multi-Domain Concrete Exploration",
+      "condition": { "kind": "unique_districts_played", "threshold": 4 },
+      "bonus_coins": 50
+    },
+    {
+      "id": "badge_star_collector_15",
+      "title": "Pengumpul 15 Bintang",
+      "description": "Mengumpulkan 15 bintang kemajuan (⭐) dari seluruh permainan.",
+      "category": "mastery",
+      "psychology_pillar": "Intrinsic Competence Tracking",
+      "condition": { "kind": "total_stars", "threshold": 15 },
+      "bonus_coins": 40
+    },
+    {
+      "id": "badge_mathmart_first_buy",
+      "title": "Pembeli Cilik MathMart",
+      "description": "Menukar koin pertamamu di Kios Si 0 (MathMart).",
+      "category": "delay_of_gratification",
+      "psychology_pillar": "Skinner: Token Economy Exchange",
+      "condition": { "kind": "total_shop_purchases", "threshold": 1 },
+      "bonus_coins": 20
+    },
+    {
+      "id": "badge_patient_saver",
+      "title": "Penabung Sabar",
+      "description": "Berhasil menabung hingga memiliki 200 koin atau membeli item Grand Milestone!",
+      "category": "delay_of_gratification",
+      "psychology_pillar": "Walter Mischel: Delay of Gratification",
+      "condition": { "kind": "peak_coins_saved", "threshold": 200 },
+      "bonus_coins": 50
+    },
+    {
+      "id": "badge_voucher_redeemer",
+      "title": "Bintang Dunia Nyata",
+      "description": "Mendapatkan Voucher Hadiah Guru / Orang Tua pertamamu dari MathMart.",
+      "category": "delay_of_gratification",
+      "psychology_pillar": "Home-School Positive Reinforcement Bridge",
+      "condition": { "kind": "vouchers_purchased", "threshold": 1 },
+      "bonus_coins": 30
+    },
+    {
+      "id": "badge_night_owl_firefly",
+      "title": "Penjaga Lentera Malam",
+      "description": "Berkunjung dan menyelesaikan permainan saat Pulau MathLand memasuki fase Malam.",
+      "category": "exploration",
+      "psychology_pillar": "Real-World Temporal Connection",
+      "condition": { "kind": "night_sessions_completed", "threshold": 1 },
+      "bonus_coins": 25
+    },
+    {
+      "id": "badge_math_friend_50",
+      "title": "Jagoan 50 Soal",
+      "description": "Menjawab total 50 soal matematika dengan tepat bersama Si 0!",
+      "category": "consistency",
+      "psychology_pillar": "Vygotsky: Sustained Practice Within ZPD",
+      "condition": { "kind": "total_correct_answers", "threshold": 50 },
+      "bonus_coins": 60
+    }
+  ]
+}

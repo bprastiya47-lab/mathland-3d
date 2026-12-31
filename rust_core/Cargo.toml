@@ -1,0 +1,34 @@
+[package]
+name = "mathland_core"
+version = "0.1.0"
+edition = "2021"
+description = "MathLand 3D core educational logic, adaptive question engine, and dual-currency economy for Godot 4 (GDExtension / WASM)"
+
+[lib]
+# cdylib produces the native shared library (.dll/.so/.dylib) and WASM side module (.wasm) for Godot 4.
+# rlib allows running `cargo test` natively without requiring a live Godot engine host.
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+# Enable when exporting Godot 4 Web with multi-threading (SharedArrayBuffer + COOP/COEP).
+# By default on wasm32 we use `experimental-wasm-nothreads` to match Godot 4.3+ single-threaded Web export.
+web-threaded = []
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Native targets (Windows / macOS / Linux editor & local testing)
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+godot = { version = "0.5", features = ["lazy-function-tables"] }
+
+# WebAssembly target (HTML5 / WASM export for Vercel)
+[target.'cfg(target_family = "wasm")'.dependencies]
+godot = { version = "0.5", features = ["experimental-wasm", "experimental-wasm-nothreads", "lazy-function-tables"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "debuginfo"

@@ -1,0 +1,18 @@
+# Cargo configuration for compiling MathLand 3D GDExtension to Godot 4 WebAssembly (HTML5).
+#
+# Default configuration targets single-threaded Godot 4.3+ Web exports
+# (matching `experimental-wasm-nothreads` in Cargo.toml).
+#
+# If you switch Godot Web export to "Thread Support = ON", uncomment the
+# pthreads/atomics flags below and update Cargo.toml to drop `experimental-wasm-nothreads`.
+
+[target.wasm32-unknown-emscripten]
+rustflags = [
+    "-C", "link-args=-sSIDE_MODULE=2",
+    "-C", "link-args=-sSUPPORT_LONGJMP=wasm",
+    "-C", "target-feature=+bulk-memory,+mutable-globals",
+    "-Zlink-native-libraries=no",
+    # --- Uncomment for multi-threaded Godot Web export ---
+    # "-C", "link-args=-sUSE_PTHREADS=1",
+    # "-C", "target-feature=+atomics",
+]

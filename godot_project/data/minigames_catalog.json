@@ -1,0 +1,941 @@
+{
+  "schema_version": 1,
+  "session_length_questions": 5,
+  "dynamic_difficulty": {
+    "auto_lower_after_consecutive_wrongs": 2,
+    "auto_raise_after_consecutive_corrects": 3,
+    "tiers": ["gentle", "standard", "challenge"]
+  },
+  "districts": [
+    {
+      "id": "desa_angka",
+      "name": "Desa Angka & Operasi",
+      "theme_focus": "Number Sense, Addition, Subtraction, Sharing",
+      "palette": {
+        "primary_hex": "#4ADE80",
+        "secondary_hex": "#B45309",
+        "accent_hex": "#FEF3C7"
+      },
+      "audio_layer_slug": "desa_angka"
+    },
+    {
+      "id": "menara_logika",
+      "name": "Menara Logika & Pola",
+      "theme_focus": "Equivalence, Place Value, Patterns, Logical Deduction",
+      "palette": {
+        "primary_hex": "#A78BFA",
+        "secondary_hex": "#FEF3C7",
+        "accent_hex": "#6D28D9"
+      },
+      "audio_layer_slug": "menara_logika"
+    },
+    {
+      "id": "teluk_geometri",
+      "name": "Teluk Geometri & Ukuran",
+      "theme_focus": "2D/3D Geometry, Trajectory Estimation, Time, Measurement",
+      "palette": {
+        "primary_hex": "#38BDF8",
+        "secondary_hex": "#FDE68A",
+        "accent_hex": "#0284C7"
+      },
+      "audio_layer_slug": "teluk_geometri"
+    },
+    {
+      "id": "pasar_dunia_nyata",
+      "name": "Pasar Dunia Nyata",
+      "theme_focus": "Money & Real-Life Ops, Fractions, Data Literacy, Mental Fluency",
+      "palette": {
+        "primary_hex": "#FB923C",
+        "secondary_hex": "#F472B6",
+        "accent_hex": "#FFF7ED"
+      },
+      "audio_layer_slug": "pasar_dunia_nyata"
+    }
+  ],
+  "minigames": [
+    {
+      "id": "math_builder",
+      "district_id": "desa_angka",
+      "title": "Math Builder",
+      "indonesian_subtitle": "Susun Balok Angka",
+      "core_mechanic": "Stack wooden 1s, 10s, and 100s blocks to compose a target number or missing addend.",
+      "dual_coding_cue": "Color-coded wooden unit cubes, ten-rods, and hundred-flats with snap sound.",
+      "grades": {
+        "grade_1": {
+          "number_min": 0,
+          "number_max": 20,
+          "operations": ["add", "missing_addend"],
+          "special_params": { "block_denominations": [1, 2, 5] },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice_or_drag",
+            "concrete_aid": "Counting dots on every block + animated Si 0 pointer"
+          }
+        },
+        "grade_2": {
+          "number_min": 10,
+          "number_max": 100,
+          "operations": ["add", "sub", "missing_addend"],
+          "special_params": { "block_denominations": [1, 5, 10] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice_or_drag",
+            "concrete_aid": "Highlighted ten-rods & unit tray"
+          }
+        },
+        "grade_3": {
+          "number_min": 50,
+          "number_max": 1000,
+          "operations": ["add", "sub", "mul", "missing_addend"],
+          "special_params": { "block_denominations": [1, 10, 100] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand place-value breakdown overlay"
+          }
+        }
+      }
+    },
+    {
+      "id": "bridge_crossing",
+      "district_id": "desa_angka",
+      "title": "Bridge Crossing",
+      "indonesian_subtitle": "Jembatan Operasi",
+      "core_mechanic": "Select the right wooden plank to repair the bridge so Si 0 can roll across safely.",
+      "dual_coding_cue": "Equation carved on river stone + physical plank snapping into place.",
+      "grades": {
+        "grade_1": {
+          "number_min": 0,
+          "number_max": 20,
+          "operations": ["add", "sub"],
+          "special_params": { "allow_zero_result": true },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Wooden bead counter beside bridge railing"
+          }
+        },
+        "grade_2": {
+          "number_min": 0,
+          "number_max": 100,
+          "operations": ["add", "sub", "mul_intro"],
+          "special_params": { "mul_tables": [2, 3, 4, 5] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Step-by-step tens/ones split hint"
+          }
+        },
+        "grade_3": {
+          "number_min": 0,
+          "number_max": 1000,
+          "operations": ["mul", "div_exact", "mixed_light"],
+          "special_params": { "mul_tables": [2, 3, 4, 5, 6, 7, 8, 9, 10, 12] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand order-of-operations highlight"
+          }
+        }
+      }
+    },
+    {
+      "id": "number_line_frog",
+      "district_id": "desa_angka",
+      "title": "Number Line Frog",
+      "indonesian_subtitle": "Katak Garis Bilangan",
+      "core_mechanic": "Hop a wooden toy frog forward or backward along lily-pad stones to land on the answer.",
+      "dual_coding_cue": "Arc jump trails showing magnitude of + / - steps on a spatial number line.",
+      "grades": {
+        "grade_1": {
+          "number_min": 0,
+          "number_max": 20,
+          "operations": ["add", "sub"],
+          "special_params": { "step_size": 1, "visible_ticks": 11 },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Glowing preview arcs for each single hop"
+          }
+        },
+        "grade_2": {
+          "number_min": 0,
+          "number_max": 100,
+          "operations": ["add", "sub", "skip_count"],
+          "special_params": { "step_sizes": [2, 5, 10] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Landmark multiples of 10 highlighted in gold"
+          }
+        },
+        "grade_3": {
+          "number_min": 0,
+          "number_max": 1000,
+          "operations": ["add", "sub", "mul_jumps"],
+          "special_params": { "step_sizes": [10, 25, 50, 100] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand midpoint marker"
+          }
+        }
+      }
+    },
+    {
+      "id": "number_parking",
+      "district_id": "desa_angka",
+      "title": "Number Parking",
+      "indonesian_subtitle": "Parkir Bilangan",
+      "core_mechanic": "Guide wooden toy cars into parking slots ordered by value, odd/even, or comparison (<, >, =).",
+      "dual_coding_cue": "Sized parking bays and color-coded bumper numbers reinforcing ordinality.",
+      "grades": {
+        "grade_1": {
+          "number_min": 0,
+          "number_max": 20,
+          "operations": ["compare", "order_asc"],
+          "special_params": { "car_count": 3 },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Dot stickers on car roofs showing quantity"
+          }
+        },
+        "grade_2": {
+          "number_min": 0,
+          "number_max": 100,
+          "operations": ["compare", "order_asc", "odd_even"],
+          "special_params": { "car_count": 4 },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Tens-digit glow when comparing two cars"
+          }
+        },
+        "grade_3": {
+          "number_min": 0,
+          "number_max": 1000,
+          "operations": ["compare", "order_desc", "rounding_10_100"],
+          "special_params": { "car_count": 4 },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand place-value column indicator"
+          }
+        }
+      }
+    },
+    {
+      "id": "fair_share_penguins",
+      "district_id": "desa_angka",
+      "title": "Fair Share Penguins",
+      "indonesian_subtitle": "Berbagi Adil Penguin",
+      "core_mechanic": "Distribute wooden fish equally among penguins to build intuitive grouping & division.",
+      "dual_coding_cue": "One-to-one fish buckets animating into each penguin's plate.",
+      "grades": {
+        "grade_1": {
+          "number_min": 2,
+          "number_max": 20,
+          "operations": ["equal_share_2"],
+          "special_params": { "penguin_groups": [2, 4], "exact_only": true },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Auto-dealing first fish to each penguin"
+          }
+        },
+        "grade_2": {
+          "number_min": 6,
+          "number_max": 50,
+          "operations": ["equal_share", "repeated_sub"],
+          "special_params": { "penguin_groups": [2, 3, 4, 5], "exact_only": true },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice_or_drag",
+            "concrete_aid": "Visual group trays showing equal stacks"
+          }
+        },
+        "grade_3": {
+          "number_min": 12,
+          "number_max": 144,
+          "operations": ["div_exact", "mul_inverse"],
+          "special_params": { "penguin_groups": [3, 4, 6, 7, 8, 9], "exact_only": true },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand multiplication inverse prompt"
+          }
+        }
+      }
+    },
+    {
+      "id": "balance_scale",
+      "district_id": "menara_logika",
+      "title": "Balance Scale",
+      "indonesian_subtitle": "Timbangan Seimbang",
+      "core_mechanic": "Place wooden weights on a physics-driven 3D beam scale so left and right pans balance (=).",
+      "dual_coding_cue": "Real-time Godot 3D hinge tilt showing heavier vs lighter equivalence.",
+      "grades": {
+        "grade_1": {
+          "number_min": 1,
+          "number_max": 20,
+          "operations": ["eq_add"],
+          "special_params": { "unknown_side": "right_single" },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice_or_drag",
+            "concrete_aid": "Beam tilt arrow + weight size proportional to value"
+          }
+        },
+        "grade_2": {
+          "number_min": 5,
+          "number_max": 100,
+          "operations": ["eq_add_sub"],
+          "special_params": { "unknown_side": "both_sides_simple" },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice_or_drag",
+            "concrete_aid": "Live pan total counter after 1st mistake"
+          }
+        },
+        "grade_3": {
+          "number_min": 10,
+          "number_max": 500,
+          "operations": ["eq_mul_add"],
+          "special_params": { "unknown_side": "missing_factor_or_term" },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand difference readout between pans"
+          }
+        }
+      }
+    },
+    {
+      "id": "place_value_elevator",
+      "district_id": "menara_logika",
+      "title": "Place Value Elevator",
+      "indonesian_subtitle": "Lift Nilai Tempat",
+      "core_mechanic": "Dial hundreds, tens, and ones levers to move the wooden tower elevator to the target floor.",
+      "dual_coding_cue": "Three color-coded tower shafts (Ratusan, Puluhan, Satuan) with moving floor counter.",
+      "grades": {
+        "grade_1": {
+          "number_min": 10,
+          "number_max": 20,
+          "operations": ["place_value_tens_ones"],
+          "special_params": { "columns": ["puluhan", "satuan"] },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Ten-bundle icon next to Puluhan shaft"
+          }
+        },
+        "grade_2": {
+          "number_min": 10,
+          "number_max": 99,
+          "operations": ["place_value_tens_ones", "expanded_form"],
+          "special_params": { "columns": ["puluhan", "satuan"] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Expanded form banner (e.g., 40 + 7)"
+          }
+        },
+        "grade_3": {
+          "number_min": 100,
+          "number_max": 999,
+          "operations": ["place_value_hundreds", "expanded_form"],
+          "special_params": { "columns": ["ratusan", "puluhan", "satuan"] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand digit value spotlight"
+          }
+        }
+      }
+    },
+    {
+      "id": "pattern_train",
+      "district_id": "menara_logika",
+      "title": "Pattern Train",
+      "indonesian_subtitle": "Kereta Pola",
+      "core_mechanic": "Attach the missing wooden train car to continue a visual shape/color or numeric sequence.",
+      "dual_coding_cue": "Rhythmic chug sound synchronized with pulsing pattern group brackets.",
+      "grades": {
+        "grade_1": {
+          "number_min": 1,
+          "number_max": 20,
+          "operations": ["pattern_abab", "pattern_aab"],
+          "special_params": { "pattern_types": ["A-B-A-B", "A-A-B-A-A-B"] },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Repeating unit bracket highlights A-B pair"
+          }
+        },
+        "grade_2": {
+          "number_min": 0,
+          "number_max": 100,
+          "operations": ["pattern_abc", "number_step_pattern"],
+          "special_params": { "step_deltas": [2, 3, 5, 10] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Jump-delta tag (+5) between first two cars"
+          }
+        },
+        "grade_3": {
+          "number_min": 0,
+          "number_max": 1000,
+          "operations": ["number_step_pattern", "growing_pattern"],
+          "special_params": { "step_deltas": [4, 6, 7, 8, 12, 25, -5, -10] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand difference check between adjacent cars"
+          }
+        }
+      }
+    },
+    {
+      "id": "vault_decoder",
+      "district_id": "menara_logika",
+      "title": "Vault Decoder",
+      "indonesian_subtitle": "Brankas Rahasia",
+      "core_mechanic": "Crack a friendly wooden treasure vault by deducing the secret number from 2–3 math clues.",
+      "dual_coding_cue": "Spinning wooden tumblers that turn green as each clue is satisfied.",
+      "grades": {
+        "grade_1": {
+          "number_min": 1,
+          "number_max": 20,
+          "operations": ["clue_add_sub", "clue_compare"],
+          "special_params": { "clue_count": 2 },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Crosses out eliminated candidates visually"
+          }
+        },
+        "grade_2": {
+          "number_min": 10,
+          "number_max": 99,
+          "operations": ["clue_place_value", "clue_odd_even", "clue_range"],
+          "special_params": { "clue_count": 2 },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Green checkmarks per satisfied clue"
+          }
+        },
+        "grade_3": {
+          "number_min": 20,
+          "number_max": 999,
+          "operations": ["clue_multiples", "clue_place_value", "clue_digit_sum"],
+          "special_params": { "clue_count": 3 },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand clue checklist highlighter"
+          }
+        }
+      }
+    },
+    {
+      "id": "shape_submarine",
+      "district_id": "teluk_geometri",
+      "title": "Shape Submarine",
+      "indonesian_subtitle": "Kapal Selam Bangun",
+      "core_mechanic": "Steer the yellow submarine through underwater gates matching target 2D or 3D geometric shapes.",
+      "dual_coding_cue": "Rotating wireframe blueprint + countable glowing edges and vertices.",
+      "grades": {
+        "grade_1": {
+          "number_min": 3,
+          "number_max": 6,
+          "operations": ["identify_2d"],
+          "special_params": { "shapes": ["lingkaran", "segitiga", "persegi", "persegi_panjang"] },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Glowing side-count trace on target silhouette"
+          }
+        },
+        "grade_2": {
+          "number_min": 3,
+          "number_max": 12,
+          "operations": ["identify_2d", "identify_3d_basic"],
+          "special_params": { "shapes": ["kubus", "balok", "bola", "tabung", "segitiga", "segilima"] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Slow 360° shape rotation showing faces"
+          }
+        },
+        "grade_3": {
+          "number_min": 3,
+          "number_max": 12,
+          "operations": ["identify_3d_full", "shape_properties"],
+          "special_params": { "shapes": ["kubus", "balok", "bola", "tabung", "kerucut", "limas", "prisma"] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "On-demand face/edge/vertex count badge"
+          }
+        }
+      }
+    },
+    {
+      "id": "math_launch",
+      "district_id": "teluk_geometri",
+      "title": "Math Launch",
+      "indonesian_subtitle": "Meriam Konfeti",
+      "core_mechanic": "Aim a friendly wooden confetti cannon at floating island targets showing the correct answer.",
+      "dual_coding_cue": "Physics-parabola dotted arc + festive paper-confetti splash on hit.",
+      "grades": {
+        "grade_1": {
+          "number_min": 0,
+          "number_max": 20,
+          "operations": ["add", "sub"],
+          "special_params": { "target_speed": 0.0 },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Stationary large targets with glowing bullseye"
+          }
+        },
+        "grade_2": {
+          "number_min": 0,
+          "number_max": 100,
+          "operations": ["add", "sub", "mul_intro"],
+          "special_params": { "target_speed": 0.35 },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Gentle bobbing targets + step hint"
+          }
+        },
+        "grade_3": {
+          "number_min": 0,
+          "number_max": 1000,
+          "operations": ["mul", "div_exact", "perimeter_intro"],
+          "special_params": { "target_speed": 0.65 },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "On-demand trajectory lock + formula tip"
+          }
+        }
+      }
+    },
+    {
+      "id": "clock_tower",
+      "district_id": "teluk_geometri",
+      "title": "Clock Tower",
+      "indonesian_subtitle": "Menara Jam Raksasa",
+      "core_mechanic": "Read or set the wooden Giant Clock hands to match digital time or daily routine stories.",
+      "dual_coding_cue": "Color-coded short hour hand (orange) and long minute hand (sky blue) synced with sky mood.",
+      "grades": {
+        "grade_1": {
+          "number_min": 1,
+          "number_max": 12,
+          "operations": ["time_exact_hour"],
+          "special_params": { "minute_increments": [0] },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Hour hand glows to point directly at the hour numeral"
+          }
+        },
+        "grade_2": {
+          "number_min": 1,
+          "number_max": 12,
+          "operations": ["time_exact_hour", "time_half_hour"],
+          "special_params": { "minute_increments": [0, 30] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice_or_drag",
+            "concrete_aid": "Half-circle shading showing 30 minutes"
+          }
+        },
+        "grade_3": {
+          "number_min": 1,
+          "number_max": 12,
+          "operations": ["time_quarter_hour", "time_5min", "elapsed_time"],
+          "special_params": { "minute_increments": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand outer 5-minute ring (05..55)"
+          }
+        }
+      }
+    },
+    {
+      "id": "measurement_garden",
+      "district_id": "teluk_geometri",
+      "title": "Measurement Garden",
+      "indonesian_subtitle": "Taman Ukur",
+      "core_mechanic": "Measure wooden sunflowers, garden fences, and watering cans using rulers and unit conversions.",
+      "dual_coding_cue": "3D wooden ruler sliding flush beside the plant with zero-aligned origin.",
+      "grades": {
+        "grade_1": {
+          "number_min": 1,
+          "number_max": 10,
+          "operations": ["compare_length"],
+          "special_params": { "units": ["balok_satuan"] },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Side-by-side baseline alignment line"
+          }
+        },
+        "grade_2": {
+          "number_min": 5,
+          "number_max": 100,
+          "operations": ["measure_cm", "compare_length"],
+          "special_params": { "units": ["cm"] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Laser dashed line from plant tip to cm tick"
+          }
+        },
+        "grade_3": {
+          "number_min": 10,
+          "number_max": 1000,
+          "operations": ["convert_cm_m", "perimeter_garden"],
+          "special_params": { "units": ["cm", "m"] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand reminder card: 1 m = 100 cm"
+          }
+        }
+      }
+    },
+    {
+      "id": "ice_cream_shop",
+      "district_id": "pasar_dunia_nyata",
+      "title": "Ice Cream Shop",
+      "indonesian_subtitle": "Kedai Es Krim",
+      "core_mechanic": "Serve friendly island customers by calculating total scoop prices or returning exact coin change.",
+      "dual_coding_cue": "Stacking pastel scoops + clickable wooden coin tray showing running sum.",
+      "grades": {
+        "grade_1": {
+          "number_min": 1,
+          "number_max": 20,
+          "operations": ["add_price"],
+          "special_params": { "coin_values": [1, 2, 5, 10] },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Price tag dots matching scoop count"
+          }
+        },
+        "grade_2": {
+          "number_min": 5,
+          "number_max": 100,
+          "operations": ["add_price", "make_change"],
+          "special_params": { "coin_values": [5, 10, 20, 50] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Visual cash register showing paid - price"
+          }
+        },
+        "grade_3": {
+          "number_min": 10,
+          "number_max": 1000,
+          "operations": ["multi_item_bill", "make_change"],
+          "special_params": { "coin_values": [10, 50, 100, 200, 500] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand itemized wooden receipt"
+          }
+        }
+      }
+    },
+    {
+      "id": "fraction_pizzeria",
+      "district_id": "pasar_dunia_nyata",
+      "title": "Fraction Pizzeria",
+      "indonesian_subtitle": "Pizzeria Pecahan",
+      "core_mechanic": "Slice and top wooden pizzas to fulfill fraction orders (whole, halves, quarters, three-quarters).",
+      "dual_coding_cue": "Clean circular pie cuts with glowing numerator slices lifted slightly off the pan.",
+      "grades": {
+        "grade_1": {
+          "number_min": 1,
+          "number_max": 2,
+          "operations": ["whole_vs_half"],
+          "special_params": { "fractions": ["1/1", "1/2"] },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 2,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Symmetry cutter line splits pizza into 2 equal halves"
+          }
+        },
+        "grade_2": {
+          "number_min": 1,
+          "number_max": 4,
+          "operations": ["identify_fraction_basic"],
+          "special_params": { "fractions": ["1/2", "1/3", "1/4"] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Slice counter: chosen slices / total slices"
+          }
+        },
+        "grade_3": {
+          "number_min": 1,
+          "number_max": 8,
+          "operations": ["identify_fraction", "compare_fraction", "add_same_denom"],
+          "special_params": { "fractions": ["1/2", "1/4", "3/4", "2/3", "3/6", "5/8"] },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "On-demand side-by-side fraction bar preview"
+          }
+        }
+      }
+    },
+    {
+      "id": "mini_graph_zoo",
+      "district_id": "pasar_dunia_nyata",
+      "title": "Mini Graph Zoo",
+      "indonesian_subtitle": "Kebun Binatang Grafik",
+      "core_mechanic": "Count cute wooden zoo animals and read pictograms or 3D bar charts to answer data questions.",
+      "dual_coding_cue": "3D stacked wooden blocks rising behind each animal enclosure.",
+      "grades": {
+        "grade_1": {
+          "number_min": 1,
+          "number_max": 10,
+          "operations": ["pictogram_count", "find_most_least"],
+          "special_params": { "scale_per_icon": 1, "categories": 3 },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Tapping animals lights up matching column blocks"
+          }
+        },
+        "grade_2": {
+          "number_min": 1,
+          "number_max": 20,
+          "operations": ["bar_chart_read", "bar_chart_diff"],
+          "special_params": { "scale_per_icon": 2, "categories": 4 },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "multiple_choice",
+            "concrete_aid": "Horizontal ruler line across bar tops"
+          }
+        },
+        "grade_3": {
+          "number_min": 5,
+          "number_max": 100,
+          "operations": ["bar_chart_total", "bar_chart_diff", "scaled_pictogram"],
+          "special_params": { "scale_per_icon": 5, "categories": 4 },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "direct_or_choice",
+            "concrete_aid": "On-demand legend highlight (1 ikon = 5 hewan)"
+          }
+        }
+      }
+    },
+    {
+      "id": "jump_pad_math",
+      "district_id": "pasar_dunia_nyata",
+      "title": "Jump Pad Math",
+      "indonesian_subtitle": "Lompatan Cepat Si 0",
+      "core_mechanic": "Bounce Si 0 across glowing spring pads marked with the right answer to climb the festive market stairs.",
+      "dual_coding_cue": "Upward vertical stair climb with harmonic ascending marimba pitch per correct jump.",
+      "grades": {
+        "grade_1": {
+          "number_min": 0,
+          "number_max": 20,
+          "operations": ["add", "sub", "make_ten"],
+          "special_params": { "timer_pressure": false },
+          "scaffolding": {
+            "auto_tts": true,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 2,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Zero timer pressure + glowing ten-frame pad hint"
+          }
+        },
+        "grade_2": {
+          "number_min": 0,
+          "number_max": 100,
+          "operations": ["add", "sub", "doubles", "mul_intro"],
+          "special_params": { "timer_pressure": false },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 3,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 1,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "Friendly mental-math decomposition tip"
+          }
+        },
+        "grade_3": {
+          "number_min": 0,
+          "number_max": 1000,
+          "operations": ["mul", "div_exact", "mixed_light"],
+          "special_params": { "timer_pressure": false },
+          "scaffolding": {
+            "auto_tts": false,
+            "choice_count_standard": 4,
+            "choice_count_gentle": 3,
+            "hint_after_wrongs": 2,
+            "input_mode": "interactive_3d_target",
+            "concrete_aid": "On-demand fact-family reminder"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# Rust build artifacts
+rust_core/target/
+**/*.rs.bk
+
+# Godot 4 cache, temporary files, and compiled GDExtension binaries
+godot_project/.godot/
+godot_project/*.translation
+godot_project/bin/
+
+# Exported WebAssembly build output (rebuilt before Vercel deploy)
+web_build/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
