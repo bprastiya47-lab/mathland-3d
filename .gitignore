@@ -2,11 +2,15 @@
 rust_core/target/
 **/*.rs.bk
 
-# Godot 4 editor cache & temporary files
+# Web frontend build & dependencies
+web/node_modules/
+web/dist/
+
+# Godot 4 editor cache & temporary files (archived reference)
 godot_project/.godot/
 godot_project/*.translation
 
-# Large native desktop GDExtension binaries (rebuilt via scripts/build_desktop.ps1)
+# Large native desktop GDExtension binaries
 godot_project/bin/windows/
 godot_project/bin/macos/
 godot_project/bin/linux/

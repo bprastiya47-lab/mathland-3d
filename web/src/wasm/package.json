@@ -1,0 +1,16 @@
+{
+  "name": "mathland_core",
+  "type": "module",
+  "description": "MathLand 3D core educational logic, adaptive question engine, story engine, math duels, and dual-currency economy compiled to WebAssembly via wasm-bindgen",
+  "version": "0.1.0",
+  "files": [
+    "mathland_core_bg.wasm",
+    "mathland_core.js",
+    "mathland_core.d.ts"
+  ],
+  "main": "mathland_core.js",
+  "types": "mathland_core.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

@@ -1,9 +1,10 @@
-//! GDExtension entry point and Godot 4 bridge for **MathLand 3D**.
+//! WebAssembly (`wasm-bindgen`) entry point for **MathLand 3D**.
 //!
-//! Exposes `MathLandCore` (inheriting `RefCounted`) to GDScript so `GameManager.gd`
-//! can drive all mini-games, adaptive difficulty, dual currency, MathMart shop
-//! validation, voucher codes, daily missions, badges, and JSON save/load cleanly
-//! on both Desktop and HTML5/WebAssembly.
+//! Exposes `MathLandCore` directly to TypeScript/React so the React Three Fiber
+//! web frontend can drive all 17 mini-games, adaptive difficulty, dual currency,
+//! MathMart shop validation, voucher codes, daily missions, badges, *The Zero Paradox*
+//! 5-Act campaign, 12 Lore Logs, Quests, 5 Turn-Based Math Duels, and JSON save/load
+//! with a tiny WebAssembly footprint.
 
 pub mod duel;
 pub mod economy;
@@ -11,8 +12,8 @@ pub mod question_engine;
 pub mod schema;
 pub mod story;
 
-use godot::prelude::*;
 use serde::Serialize;
+use wasm_bindgen::prelude::*;
 
 use crate::duel::{DuelId, DuelState};
 use crate::economy::{
@@ -24,11 +25,6 @@ use crate::question_engine::{
     MathQuestion, MiniGameId, MiniGameSession, QUESTIONS_PER_SESSION,
 };
 use crate::story::{DialogueMode, MoralChoice, StoryState};
-
-struct MathLandExtension;
-
-#[gdextension]
-unsafe impl ExtensionLibrary for MathLandExtension {}
 
 #[derive(Serialize)]
 struct EconomySnapshot<'a> {
@@ -78,11 +74,9 @@ struct ShopActionResponse<T: Serialize> {
     error: Option<EconomyError>,
 }
 
-/// Primary GDExtension facade instantiated once by `GameManager.gd`.
-#[derive(GodotClass)]
-#[class(base=RefCounted)]
+/// Primary WebAssembly facade instantiated once by the web frontend store.
+#[wasm_bindgen]
 pub struct MathLandCore {
-    base: Base<RefCounted>,
     rng: DeterministicRng,
     economy: PlayerEconomyState,
     active_session: Option<MiniGameSession>,
@@ -91,11 +85,17 @@ pub struct MathLandCore {
     is_night_context: bool,
 }
 
-#[godot_api]
-impl IRefCounted for MathLandCore {
-    fn init(base: Base<RefCounted>) -> Self {
+impl Default for MathLandCore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[wasm_bindgen]
+impl MathLandCore {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
         Self {
-            base,
             rng: DeterministicRng::new(0x51A0_2026_0001),
             economy: PlayerEconomyState::new(),
             active_session: None,
@@ -104,24 +104,18 @@ impl IRefCounted for MathLandCore {
             is_night_context: false,
         }
     }
-}
 
-#[godot_api]
-impl MathLandCore {
-    /// Seeds the deterministic RNG (call from GDScript with `Time.get_unix_time_from_system()`).
-    #[func]
-    pub fn init_seed(&mut self, seed: i64) {
+    /// Seeds the deterministic RNG (pass `Date.now()` from JS).
+    pub fn init_seed(&mut self, seed: f64) {
         self.rng = DeterministicRng::new(seed as u64);
     }
 
     /// Updates whether the island is currently in Night phase (used for Night Owl badge).
-    #[func]
     pub fn set_night_context(&mut self, is_night: bool) {
         self.is_night_context = is_night;
     }
 
     /// Sets the active elementary grade (`1`, `2`, or `3`).
-    #[func]
     pub fn set_grade(&mut self, grade: i32) -> bool {
         if let Some(valid) = Grade::from_u8(grade as u8) {
             self.economy.selected_grade = valid.as_u8();
@@ -132,37 +126,30 @@ impl MathLandCore {
         }
     }
 
-    #[func]
     pub fn get_grade(&self) -> i32 {
         i32::from(self.economy.selected_grade)
     }
 
     /// Returns metadata for all 4 Districts and all 17 Mini-Games as JSON.
-    #[func]
-    pub fn get_districts_json(&self) -> GString {
-        let json = serde_json::to_string(&all_districts_metadata()).unwrap_or_else(|_| "[]".into());
-        GString::from(json.as_str())
+    pub fn get_districts_json(&self) -> String {
+        serde_json::to_string(&all_districts_metadata()).unwrap_or_else(|_| "[]".into())
     }
 
     /// Synchronizes daily missions to the current local calendar date (`YYYY-MM-DD`).
-    #[func]
-    pub fn sync_daily_date(&mut self, date_iso: GString) -> bool {
-        self.economy.sync_daily_date(&date_iso.to_string())
+    pub fn sync_daily_date(&mut self, date_iso: &str) -> bool {
+        self.economy.sync_daily_date(date_iso)
     }
 
     /// Records a playful click on Si 0 (progresses `dm_interact_si0` daily mission).
-    #[func]
     pub fn record_si0_interaction(&mut self) {
         self.economy.record_si0_click();
     }
 
     /// Starts a new 5-question session for the given mini-game ID (e.g. `"bridge_crossing"`).
-    #[func]
-    pub fn start_session(&mut self, minigame_id: GString) -> GString {
-        let raw_id = minigame_id.to_string();
+    pub fn start_session(&mut self, minigame_id: &str) -> String {
         let grade = Grade::from_u8(self.economy.selected_grade).unwrap_or(Grade::Grade1);
 
-        let resp = match MiniGameId::from_str_id(&raw_id) {
+        let resp = match MiniGameId::from_str_id(minigame_id) {
             Some(game_id) => {
                 let session =
                     MiniGameSession::start(game_id, grade, self.last_difficulty, &mut self.rng);
@@ -172,7 +159,7 @@ impl MathLandCore {
                 StartSessionResponse {
                     ok: true,
                     error: None,
-                    minigame_id: raw_id,
+                    minigame_id: minigame_id.to_string(),
                     grade: grade.as_u8(),
                     total_questions: QUESTIONS_PER_SESSION,
                     question: Some(first_question),
@@ -180,44 +167,38 @@ impl MathLandCore {
             }
             None => StartSessionResponse {
                 ok: false,
-                error: Some(format!("Unknown minigame_id: {raw_id}")),
-                minigame_id: raw_id,
+                error: Some(format!("Unknown minigame_id: {minigame_id}")),
+                minigame_id: minigame_id.to_string(),
                 grade: grade.as_u8(),
                 total_questions: QUESTIONS_PER_SESSION,
                 question: None,
             },
         };
 
-        let json = serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into());
-        GString::from(json.as_str())
+        serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into())
     }
 
     /// Returns the active question JSON, or `{}` if no session is running.
-    #[func]
-    pub fn get_current_question_json(&self) -> GString {
+    pub fn get_current_question_json(&self) -> String {
         match &self.active_session {
             Some(session) => {
-                let json = serde_json::to_string(&session.current_question)
-                    .unwrap_or_else(|_| "{}".into());
-                GString::from(json.as_str())
+                serde_json::to_string(&session.current_question).unwrap_or_else(|_| "{}".into())
             }
-            None => GString::from("{}"),
+            None => "{}".into(),
         }
     }
 
     /// On-demand hint for Grade 3 (or anytime the player taps the Si 0 hint button).
-    #[func]
-    pub fn request_hint(&self) -> GString {
+    pub fn request_hint(&self) -> String {
         match &self.active_session {
-            Some(session) => GString::from(session.current_question.hint_text.as_str()),
-            None => GString::from(""),
+            Some(session) => session.current_question.hint_text.clone(),
+            None => String::new(),
         }
     }
 
     /// Submits an answer for the current question, updating adaptive difficulty,
     /// coins, stars, daily missions, and badges.
-    #[func]
-    pub fn submit_answer(&mut self, answer: i32) -> GString {
+    pub fn submit_answer(&mut self, answer: i32) -> String {
         let Some(session) = self.active_session.as_mut() else {
             let err = SubmitAnswerResponse {
                 ok: false,
@@ -230,8 +211,7 @@ impl MathLandCore {
                 total_stars: self.economy.total_stars,
                 total_coins: self.economy.coins,
             };
-            let json = serde_json::to_string(&err).unwrap_or_else(|_| "{}".into());
-            return GString::from(json.as_str());
+            return serde_json::to_string(&err).unwrap_or_else(|_| "{}".into());
         };
 
         let eval = session.submit_answer(answer, &mut self.rng);
@@ -280,13 +260,11 @@ impl MathLandCore {
             total_coins: self.economy.coins,
         };
 
-        let json = serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into());
-        GString::from(json.as_str())
+        serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into())
     }
 
     /// Returns a full snapshot of currency, loadout, voucher codes, daily missions, badges, and preferences.
-    #[func]
-    pub fn get_economy_snapshot_json(&self) -> GString {
+    pub fn get_economy_snapshot_json(&self) -> String {
         let snapshot = EconomySnapshot {
             selected_grade: self.economy.selected_grade,
             total_stars: self.economy.total_stars,
@@ -303,21 +281,17 @@ impl MathLandCore {
             preferences: &self.economy.preferences,
             story: &self.economy.story,
         };
-        let json = serde_json::to_string(&snapshot).unwrap_or_else(|_| "{}".into());
-        GString::from(json.as_str())
+        serde_json::to_string(&snapshot).unwrap_or_else(|_| "{}".into())
     }
 
     /// Returns the MathMart (Kios Si 0) 18-item catalog as JSON.
-    #[func]
-    pub fn get_shop_catalog_json(&self) -> GString {
-        let json = serde_json::to_string(&mathmart_catalog()).unwrap_or_else(|_| "[]".into());
-        GString::from(json.as_str())
+    pub fn get_shop_catalog_json(&self) -> String {
+        serde_json::to_string(&mathmart_catalog()).unwrap_or_else(|_| "[]".into())
     }
 
     /// Validates and executes a MathMart purchase (strict anti-minus).
-    #[func]
-    pub fn purchase_shop_item(&mut self, item_id: GString) -> GString {
-        let resp = match self.economy.purchase_item(&item_id.to_string()) {
+    pub fn purchase_shop_item(&mut self, item_id: &str) -> String {
+        let resp = match self.economy.purchase_item(item_id) {
             Ok(receipt) => ShopActionResponse {
                 ok: true,
                 data: Some(receipt),
@@ -329,14 +303,12 @@ impl MathLandCore {
                 error: Some(err),
             },
         };
-        let json = serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into());
-        GString::from(json.as_str())
+        serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into())
     }
 
     /// Equips/toggles an owned Si 0 accessory, floating companion, or district decoration.
-    #[func]
-    pub fn equip_shop_item(&mut self, item_id: GString) -> GString {
-        let resp = match self.economy.equip_item(&item_id.to_string()) {
+    pub fn equip_shop_item(&mut self, item_id: &str) -> String {
+        let resp = match self.economy.equip_item(item_id) {
             Ok(()) => ShopActionResponse {
                 ok: true,
                 data: Some(self.economy.loadout.clone()),
@@ -348,14 +320,12 @@ impl MathLandCore {
                 error: Some(err),
             },
         };
-        let json = serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into());
-        GString::from(json.as_str())
+        serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into())
     }
 
     /// Claims a completed daily mission's coin reward.
-    #[func]
-    pub fn claim_daily_mission(&mut self, mission_id: GString) -> GString {
-        let resp = match self.economy.claim_daily_mission(&mission_id.to_string()) {
+    pub fn claim_daily_mission(&mut self, mission_id: &str) -> String {
+        let resp = match self.economy.claim_daily_mission(mission_id) {
             Ok(receipt) => ShopActionResponse {
                 ok: true,
                 data: Some(receipt),
@@ -367,12 +337,10 @@ impl MathLandCore {
                 error: Some(err),
             },
         };
-        let json = serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into());
-        GString::from(json.as_str())
+        serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into())
     }
 
     /// Updates saved audio/TTS preferences.
-    #[func]
     pub fn set_audio_preferences(
         &mut self,
         bgm_enabled: bool,
@@ -389,18 +357,13 @@ impl MathLandCore {
     }
 
     /// Exports the full save state as JSON string.
-    #[func]
-    pub fn export_save_json(&self) -> GString {
-        match self.economy.to_json() {
-            Ok(json) => GString::from(json.as_str()),
-            Err(_) => GString::from("{}"),
-        }
+    pub fn export_save_json(&self) -> String {
+        self.economy.to_json().unwrap_or_else(|_| "{}".into())
     }
 
     /// Imports and validates a JSON save string. Returns `true` on success.
-    #[func]
-    pub fn import_save_json(&mut self, json_str: GString) -> bool {
-        match PlayerEconomyState::from_json(&json_str.to_string()) {
+    pub fn import_save_json(&mut self, json_str: &str) -> bool {
+        match PlayerEconomyState::from_json(json_str) {
             Ok(restored) => {
                 self.economy = restored;
                 true
@@ -409,55 +372,46 @@ impl MathLandCore {
         }
     }
 
-    #[func]
     pub fn get_stars(&self) -> i32 {
         self.economy.total_stars as i32
     }
 
-    #[func]
     pub fn get_coins(&self) -> i32 {
         self.economy.coins as i32
     }
 
     /// Returns the full 4-District / 17-Mini-Game JSON specification.
-    #[func]
-    pub fn get_minigames_schema_json(&self) -> GString {
-        GString::from(schema::MINIGAMES_CATALOG_JSON)
+    pub fn get_minigames_schema_json(&self) -> String {
+        schema::MINIGAMES_CATALOG_JSON.to_string()
     }
 
     /// Returns the full 18-item MathMart shop catalog JSON with savings tiers.
-    #[func]
-    pub fn get_mathmart_schema_json(&self) -> GString {
-        GString::from(schema::MATHMART_CATALOG_JSON)
+    pub fn get_mathmart_schema_json(&self) -> String {
+        schema::MATHMART_CATALOG_JSON.to_string()
     }
 
     /// Returns the 10 Daily Mission templates & 10 Achievement Badges JSON.
-    #[func]
-    pub fn get_missions_badges_schema_json(&self) -> GString {
-        GString::from(schema::MISSIONS_AND_BADGES_JSON)
+    pub fn get_missions_badges_schema_json(&self) -> String {
+        schema::MISSIONS_AND_BADGES_JSON.to_string()
     }
 
     // ========================================================================
-    // PHASE 4: STORY, QUESTS, LORE LOGS & TURN-BASED MATH DUELS
+    // STORY, QUESTS, LORE LOGS & TURN-BASED MATH DUELS
     // ========================================================================
 
     /// Returns the dual-layer story script & 12 Lore Logs JSON (`story_script.json`).
-    #[func]
-    pub fn get_story_script_json(&self) -> GString {
-        GString::from(story::STORY_SCRIPT_JSON)
+    pub fn get_story_script_json(&self) -> String {
+        story::STORY_SCRIPT_JSON.to_string()
     }
 
     /// Returns current StoryState (Act, 4 Crystals, 12 Lore Logs, Quests, Mode Arsiparis).
-    #[func]
-    pub fn get_story_state_json(&self) -> GString {
-        let json = serde_json::to_string(&self.economy.story).unwrap_or_else(|_| "{}".into());
-        GString::from(json.as_str())
+    pub fn get_story_state_json(&self) -> String {
+        serde_json::to_string(&self.economy.story).unwrap_or_else(|_| "{}".into())
     }
 
     /// Switches dialogue mode between `"short"` (Grades 1–3) and `"full"` (philosophical).
-    #[func]
-    pub fn set_dialogue_mode(&mut self, mode_slug: GString) {
-        let mode = if mode_slug.to_string() == "full" {
+    pub fn set_dialogue_mode(&mut self, mode_slug: &str) {
+        let mode = if mode_slug == "full" {
             DialogueMode::Full
         } else {
             DialogueMode::Short
@@ -466,101 +420,94 @@ impl MathLandCore {
     }
 
     /// Toggles post-game Mode Arsiparis (harder pacing in duels).
-    #[func]
     pub fn set_archivist_mode(&mut self, enabled: bool) -> bool {
         self.economy.story.set_archivist_mode_enabled(enabled)
     }
 
     /// Marks the Prologue complete and unlocks Act I.
-    #[func]
     pub fn complete_prologue(&mut self) {
         self.economy.story.complete_prologue();
     }
 
     /// Records talking to a Hub NPC (`arsiparis`, `si1`, `penjaga_menara`, `si9`, `pedagang_pasar`).
-    #[func]
-    pub fn record_npc_talk(&mut self, npc_id: GString) -> GString {
-        self.economy.story.record_npc_talk(&npc_id.to_string());
+    pub fn record_npc_talk(&mut self, npc_id: &str) -> String {
+        self.economy.story.record_npc_talk(npc_id);
         self.get_story_state_json()
     }
 
     /// Collects a glowing Lore Log shard (`lore_01`..`lore_12`). Returns `true` if newly unlocked.
-    #[func]
-    pub fn unlock_lore_log(&mut self, lore_id: GString) -> bool {
-        self.economy.story.unlock_lore_log(&lore_id.to_string())
+    pub fn unlock_lore_log(&mut self, lore_id: &str) -> bool {
+        self.economy.story.unlock_lore_log(lore_id)
     }
 
     /// Executes the Act IV moral choice (`"repair_fountain"` costs 20 coins with anti-minus check;
     /// `"save_for_goal"` preserves coins). Returns JSON `{ ok, dialogue_key, coins }`.
-    #[func]
-    pub fn make_act4_moral_choice(&mut self, choice_slug: GString) -> GString {
-        let slug = choice_slug.to_string();
-        if slug == "repair_fountain" {
+    pub fn make_act4_moral_choice(&mut self, choice_slug: &str) -> String {
+        if choice_slug == "repair_fountain" {
             if let Some(rem) = self.economy.coins.checked_sub(20) {
                 self.economy.coins = rem;
-                self.economy.story.record_act4_moral_choice(MoralChoice::RepairFountain);
-                let out = serde_json::json!({
+                self.economy
+                    .story
+                    .record_act4_moral_choice(MoralChoice::RepairFountain);
+                return serde_json::json!({
                     "ok": true,
                     "choice": "repair_fountain",
                     "dialogue_key": "act4_moral_repair",
                     "coins": self.economy.coins
-                });
-                return GString::from(out.to_string().as_str());
+                })
+                .to_string();
             } else {
-                let out = serde_json::json!({
+                return serde_json::json!({
                     "ok": false,
                     "error": "insufficient_coins",
                     "required": 20,
                     "available": self.economy.coins
-                });
-                return GString::from(out.to_string().as_str());
+                })
+                .to_string();
             }
         }
-        self.economy.story.record_act4_moral_choice(MoralChoice::SaveForGoal);
-        let out = serde_json::json!({
+        self.economy
+            .story
+            .record_act4_moral_choice(MoralChoice::SaveForGoal);
+        serde_json::json!({
             "ok": true,
             "choice": "save_for_goal",
             "dialogue_key": "act4_moral_save",
             "coins": self.economy.coins
-        });
-        GString::from(out.to_string().as_str())
+        })
+        .to_string()
     }
 
     /// Claims a completed Main or Side Quest reward (coins + optional Lore Log).
-    #[func]
-    pub fn claim_quest_reward(&mut self, quest_id: GString) -> GString {
-        match self.economy.story.claim_quest_reward(&quest_id.to_string()) {
+    pub fn claim_quest_reward(&mut self, quest_id: &str) -> String {
+        match self.economy.story.claim_quest_reward(quest_id) {
             Ok(res) => {
                 self.economy.coins = self.economy.coins.saturating_add(res.reward_coins);
                 if self.economy.coins > self.economy.peak_coins_saved {
                     self.economy.peak_coins_saved = self.economy.coins;
                 }
                 self.economy.evaluate_badges();
-                let out = serde_json::json!({
+                serde_json::json!({
                     "ok": true,
                     "data": res,
                     "total_coins": self.economy.coins
-                });
-                GString::from(out.to_string().as_str())
+                })
+                .to_string()
             }
-            Err(err) => {
-                let out = serde_json::json!({
-                    "ok": false,
-                    "error": err
-                });
-                GString::from(out.to_string().as_str())
-            }
+            Err(err) => serde_json::json!({
+                "ok": false,
+                "error": err
+            })
+            .to_string(),
         }
     }
 
     /// Starts one of the 5 Turn-Based Math Duels (`si1_rival`, `shadow_scale`, `si9_council`,
     /// `market_mirror`, `absolute_null`).
-    #[func]
-    pub fn start_duel(&mut self, duel_id: GString) -> GString {
-        let raw = duel_id.to_string();
-        let Some(id) = DuelId::from_str_id(&raw) else {
-            let err = serde_json::json!({ "ok": false, "error": format!("Unknown duel: {raw}") });
-            return GString::from(err.to_string().as_str());
+    pub fn start_duel(&mut self, duel_id: &str) -> String {
+        let Some(id) = DuelId::from_str_id(duel_id) else {
+            return serde_json::json!({ "ok": false, "error": format!("Unknown duel: {duel_id}") })
+                .to_string();
         };
         let grade = Grade::from_u8(self.economy.selected_grade).unwrap_or(Grade::Grade1);
         let state = DuelState::start(
@@ -569,17 +516,15 @@ impl MathLandCore {
             self.economy.story.archivist_mode_enabled,
             &mut self.rng,
         );
-        let out = serde_json::json!({ "ok": true, "duel": state });
+        let out = serde_json::json!({ "ok": true, "duel": state }).to_string();
         self.active_duel = Some(state);
-        GString::from(out.to_string().as_str())
+        out
     }
 
     /// Submits an answer in the active Turn-Based Math Duel.
-    #[func]
-    pub fn submit_duel_answer(&mut self, answer: i32) -> GString {
+    pub fn submit_duel_answer(&mut self, answer: i32) -> String {
         let Some(duel) = self.active_duel.as_mut() else {
-            let err = serde_json::json!({ "ok": false, "error": "No active duel" });
-            return GString::from(err.to_string().as_str());
+            return serde_json::json!({ "ok": false, "error": "No active duel" }).to_string();
         };
         let mut outcome = duel.submit_answer(answer, &mut self.rng);
         if outcome.is_correct {
@@ -594,50 +539,54 @@ impl MathLandCore {
             if self.economy.coins > self.economy.peak_coins_saved {
                 self.economy.peak_coins_saved = self.economy.coins;
             }
-            self.economy.story.evaluate_alternate_ending(&self.economy.best_stars_by_game);
+            self.economy
+                .story
+                .evaluate_alternate_ending(&self.economy.best_stars_by_game);
             self.economy.evaluate_badges();
         }
-        let out = serde_json::json!({
+        serde_json::json!({
             "ok": true,
             "outcome": outcome,
             "total_coins": self.economy.coins,
             "total_stars": self.economy.total_stars,
             "alternate_ending_unlocked": self.economy.story.alternate_ending_unlocked
-        });
-        GString::from(out.to_string().as_str())
+        })
+        .to_string()
     }
 
     /// Triggers the 3-streak `Ledakan Kristal` special move in the active Duel.
-    #[func]
-    pub fn trigger_duel_crystal_burst(&mut self) -> GString {
+    pub fn trigger_duel_crystal_burst(&mut self) -> String {
         let Some(duel) = self.active_duel.as_mut() else {
-            let err = serde_json::json!({ "ok": false, "error": "No active duel" });
-            return GString::from(err.to_string().as_str());
+            return serde_json::json!({ "ok": false, "error": "No active duel" }).to_string();
         };
         let mut outcome = duel.trigger_crystal_burst(&mut self.rng);
         if outcome.victory {
             let duel_slug = duel.duel_id.as_str_id();
             outcome.unlocked_crystal_index = self.economy.story.record_duel_victory(duel_slug);
             self.economy.coins = self.economy.coins.saturating_add(outcome.victory_coins);
-            self.economy.story.evaluate_alternate_ending(&self.economy.best_stars_by_game);
+            if self.economy.coins > self.economy.peak_coins_saved {
+                self.economy.peak_coins_saved = self.economy.coins;
+            }
+            self.economy
+                .story
+                .evaluate_alternate_ending(&self.economy.best_stars_by_game);
             self.economy.evaluate_badges();
         }
-        let out = serde_json::json!({
+        serde_json::json!({
             "ok": true,
             "outcome": outcome,
             "total_coins": self.economy.coins,
             "total_stars": self.economy.total_stars,
             "alternate_ending_unlocked": self.economy.story.alternate_ending_unlocked
-        });
-        GString::from(out.to_string().as_str())
+        })
+        .to_string()
     }
 
     /// Requests the Si 0 scaffolding hint for the active Duel turn.
-    #[func]
-    pub fn request_duel_hint(&self) -> GString {
+    pub fn request_duel_hint(&self) -> String {
         match &self.active_duel {
-            Some(d) => GString::from(d.current_question.hint_text.as_str()),
-            None => GString::from(""),
+            Some(d) => d.current_question.hint_text.clone(),
+            None => String::new(),
         }
     }
 }
