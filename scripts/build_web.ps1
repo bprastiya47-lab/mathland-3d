@@ -37,7 +37,7 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
     $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 }
 
-Write-Host "=== MathLand 3D — WebAssembly (HTML5/WASM) Build ===" -ForegroundColor Cyan
+Write-Host "=== MathLand 3D - WebAssembly (HTML5/WASM) Build ===" -ForegroundColor Cyan
 
 # 1. Verify rustup & nightly toolchain
 if (-not (Get-Command rustup -ErrorAction SilentlyContinue)) {
@@ -45,14 +45,12 @@ if (-not (Get-Command rustup -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-$toolchains = rustup toolchain list
+$toolchains = (rustup toolchain list) -join "`n"
 if ($toolchains -notmatch "nightly") {
     Write-Host "==> Installing Rust nightly toolchain + rust-src + wasm32-unknown-emscripten..." -ForegroundColor Yellow
-    rustup toolchain install nightly
-    rustup component add rust-src --toolchain nightly
-    rustup target add wasm32-unknown-emscripten --toolchain nightly
+    rustup toolchain install nightly --profile minimal --component rust-src --target wasm32-unknown-emscripten
 } else {
-    $targets = rustup target list --installed --toolchain nightly
+    $targets = (rustup target list --installed --toolchain nightly) -join "`n"
     if ($targets -notmatch "wasm32-unknown-emscripten") {
         Write-Host "==> Adding wasm32-unknown-emscripten target (nightly)..." -ForegroundColor Yellow
         rustup component add rust-src --toolchain nightly
@@ -79,13 +77,17 @@ Write-Host "==> Emscripten detected: $((Get-Command emcc).Source)" -ForegroundCo
 # 3. Compile rust_core for wasm32-unknown-emscripten (single-threaded gdext)
 #    Linker flags are pre-configured in rust_core/.cargo/config.toml:
 #    -sSIDE_MODULE=2, -sSUPPORT_LONGJMP=wasm, +bulk-memory,+mutable-globals, -Zlink-native-libraries=no
-$profileArg = if ($DebugBuild) { @() } else { @("--release") }
 $profileDir = if ($DebugBuild) { "debug" } else { "release" }
+$cargoArgs = @("+nightly", "build")
+if (-not $DebugBuild) {
+    $cargoArgs += "--release"
+}
+$cargoArgs += @("-Zbuild-std", "--target", "wasm32-unknown-emscripten")
 
 Write-Host "==> Compiling rust_core ($profileDir) for wasm32-unknown-emscripten..." -ForegroundColor Cyan
 Push-Location $RustDir
 try {
-    & cargo +nightly build @profileArg -Zbuild-std --target wasm32-unknown-emscripten
+    & cargo @cargoArgs
     if ($LASTEXITCODE -ne 0) {
         throw "cargo build wasm32-unknown-emscripten gagal dengan kode $LASTEXITCODE"
     }
