@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "campaign_title": "THE ZERO PARADOX: Kronik Pulau MathLand",
+  "dialogues": {
+    "prologue_intro": [
+      {
+        "speaker": "Arsiparis",
+        "short_text": "Halo, Si 0! Pulau MathLand kehilangan warnanya. Ayo bantu kami mengembalikan 4 Kristal Harmoni!",
+        "full_text": "Selamat datang kembali, Si 0. Saat fajar sore ini, sinyal Jam Raksasa bergetar: Protokol Eliminasi Nol yang dulu dijalankan Dewan Pilar telah memicu The Void Drift. Warna dan keteraturan pulau perlahan memudar."
+      },
+      {
+        "speaker": "Si 0",
+        "short_text": "Aku mungkin angka nol, tapi aku mau membantu! Mulai dari Desa Angka ya!",
+        "full_text": "Mereka selalu bilang nol berarti kosong atau gagal... tapi jika aku tidak ada, bagaimana 10 bisa terbentuk dan dari mana hitungan dimulai? Ayo kita kunjungi Desa Angka dan temui Si 1!"
+      }
+    ],
+    "npc_arsiparis": [
+      {
+        "speaker": "Arsiparis",
+        "short_text": "Kumpulkan 4 Kristal Harmoni dari 4 distrik dan temukan kepingan Kronik yang bercahaya di pulau!",
+        "full_text": "Di dalam menara jam ini tersimpan 12 Catatan Kronik. Setiap kali kamu berdiskusi, menyelesaikan mini-game, atau menuntaskan Duel Harmoni, serpihan sejarah MathLand akan kembali utuh di Buku Kronikmu."
+      }
+    ],
+    "act1_intro": [
+      {
+        "speaker": "Si 1",
+        "short_text": "Hah, Si 0? Buat apa kamu ke Desa Angka? Angka 1 sepertiku yang paling penting!",
+        "full_text": "Berhenti di situ, Si 0! Aku Sang Pionir, awal dari segala hitungan. Dewan Pilar sepakat bahwa nol tak punya bobot. Kalau kamu ingin membuktikan nilaimu, hadapi aku dalam Duel Harmoni!"
+      },
+      {
+        "speaker": "Si 0",
+        "short_text": "Tanpa 0, kita tidak bisa membuat 10 atau 20! Yuk kita buktikan lewat berhitung bersama!",
+        "full_text": "Kamu hebat karena memulai hitungan, Si 1—tetapi tanpa aku sebagai penahan tempat, 10 hanyalah 1 dan 100 kehilangan maknanya. Ayo kita uji dalam Duel Tambah-Kurang yang adil!"
+      }
+    ],
+    "act1_post_duel": [
+      {
+        "speaker": "Si 1",
+        "short_text": "Wah, ternyata 0 itu sangat penting! Maaf ya, Si 0. Ini Kristal Harmoni Hijau untukmu!",
+        "full_text": "Aku... aku salah menilaimu, Si 0. Saat melihat 10 − 10 kembali ke 0 dengan tenang, aku sadar nol bukan kegagalan—nol adalah titik jeda yang membuat setiap lompatan menjadi mungkin. Terimalah Kristal Hijau Desa Angka."
+      }
+    ],
+    "act2_intro": [
+      {
+        "speaker": "Penjaga Menara",
+        "short_text": "Timbangan Menara miring terus! Hanya titik tengah 0 yang bisa menenangkannya.",
+        "full_text": "Selamat datang di Menara Logika, Si 0. Sejak Protokol Eliminasi Nol, Timbangan Bayangan kehilangan titik seimbangnya. Tanpa 0 di pusat poros, semua pola terpecah dan tak pernah mencapai kesetaraan."
+      },
+      {
+        "speaker": "Si 0",
+        "short_text": "Ayo kita seimbangkan Timbangan Bayangan dengan pola dan logika!",
+        "full_text": "Jika sisi kiri dan sisi kanan sama kuat, selisihnya adalah nol—titik harmoni paling tenang. Aku siap menghadapi Timbangan Bayangan!"
+      }
+    ],
+    "act2_post_duel": [
+      {
+        "speaker": "Penjaga Menara",
+        "short_text": "Hore! Timbangan kembali lurus dan Kristal Ungu menyala terang!",
+        "full_text": "Luar biasa! Kamu membuktikan bahwa nol adalah jangkar kesetaraan dan simetri. Menara Logika kembali bersinar, dan Kristal Harmoni Ungu kini berpihak padamu."
+      }
+    ],
+    "act3_intro": [
+      {
+        "speaker": "Si 9",
+        "short_text": "Jam Raksasa berhenti di 00:00! Aku menghapus nol karena aku takut nilainya membuat kami semua hilang!",
+        "full_text": "Akhirnya kau tiba, Si 0. Sebagai Pemimpin Dewan Pilar, aku memerintahkan Protokol Eliminasi Nol bukan karena benci—melainkan karena ketakutan. Aku takut ketika bilangan dikalikan nol, seluruh kerja keras kami lenyap. Kini jam pulau justru membeku di 00:00."
+      },
+      {
+        "speaker": "Si 0",
+        "short_text": "Jangan takut, Si 9! Jam 00:00 bukan akhir—itu awal hari baru! Ayo kita perbaiki bersama!",
+        "full_text": "Ketakutan membuatmu lupa satu hal, Si 9: pukul 00:00 bukanlah kehancuran, melainkan awal siklus hari yang baru. Dan di garis bilangan, aku berdiri tepat di tengah untuk merangkul semua ukuran. Ayo kita pulihkan Teluk Geometri!"
+      }
+    ],
+    "act3_post_duel": [
+      {
+        "speaker": "Si 9",
+        "short_text": "Terima kasih, Si 0! Jam kembali berdetak. Ambillah Kristal Harmoni Biru ini!",
+        "full_text": "Hatiku terasa jauh lebih ringan sekarang. Dewan Pilar telah terlalu lama memandang kesalahan dan nol sebagai aib. Kristal Biru Teluk Geometri kini milikmu—bawa harapan ini ke Pasar Dunia Nyata."
+      }
+    ],
+    "act4_intro": [
+      {
+        "speaker": "Pedagang Pasar",
+        "short_text": "Air mancur pasar rusak dan koin jadi kacau! Kamu mau bantu memperbaiki air mancur (20 koin) atau simpan dulu?",
+        "full_text": "Syukurlah kamu datang, Si 0! The Void Drift membuat ekonomi Pasar Dunia Nyata retak. Air mancur pusat pasar mati karena butuh 20 koin suku cadang, sementara banyak pengunjung memilih menimbun koin sendiri. Pilihanmu penting: maukah kamu menyumbang 20 koin untuk warga pasar, atau menyimpannya dulu untuk target tabunganmu?"
+      }
+    ],
+    "act4_moral_repair": [
+      {
+        "speaker": "Si 0",
+        "short_text": "Ayo kita bantu perbaiki air mancur pasar! Berbagi membuat semua orang ikut senang!",
+        "full_text": "Koin selalu bisa dikumpulkan lagi lewat belajar, tetapi kebahagiaan bersama di pasar membuat pulau terasa hidup. Mari kita perbaiki air mancur ini, lalu hadapi Cermin Pasar!"
+      }
+    ],
+    "act4_moral_save": [
+      {
+        "speaker": "Si 0",
+        "short_text": "Tidak apa-apa menabung dulu untuk tujuan besar! Kita bantu pasar dengan berhitung cerdas!",
+        "full_text": "Menjaga rencana tabunganmu juga keputusan bijak—itu melatih kesabaran. Kita tetap bisa memulihkan Pasar Dunia Nyata dengan kecerdasan pecahan dan diagram dalam Duel Cermin Pasar!"
+      }
+    ],
+    "act4_post_duel": [
+      {
+        "speaker": "Pedagang Pasar",
+        "short_text": "Pasar kembali ramai dan ceria! Kristal Koral keempat kini bersinar untukmu!",
+        "full_text": "Keseimbangan antara memberi, menabung, dan berbagi adil telah pulih! Keempat Kristal Harmoni kini lengkap—kembalilah ke Pusat Pulau untuk menghadapi bayangan terakhir: Absolute Null!"
+      }
+    ],
+    "epilogue_pre_duel": [
+      {
+        "speaker": "Absolute Null",
+        "short_text": "Aku rasa takut saat salah menjawab! Bagaimana kalau kamu gagal lagi?",
+        "full_text": "Akulah Absolute Null—gema dari setiap rasa takut akan kegagalan, rasa malu ketika salah menghitung, dan kecemasan akan angka nol. Sanggupkah kamu bertahan melalui 3 fase ujian dari seluruh pulau?"
+      },
+      {
+        "speaker": "Si 0",
+        "short_text": "Salah itu bukan akhir! Aku adalah Titik Pusat untuk bangkit dan mencoba lagi!",
+        "full_text": "Aku tidak akan melenyapkanmu dengan amarah—aku akan merangkulmu dengan keberanian belajar! Nol bukanlah kegagalan; nol adalah tempat paling aman untuk memulai lagi. Mari kita nyalakan Keempat Kristal Harmoni!"
+      }
+    ],
+    "epilogue_victory": [
+      {
+        "speaker": "Arsiparis",
+        "short_text": "HORE! Festival MathLand dimulai! Kamu pahlawan sejati pulau ini, dan Mode Arsiparis kini terbuka!",
+        "full_text": "Keempat Kristal Harmoni bersatu di Titik Pusat! The Void Drift sirna dan Festival Cahaya MathLand resmi dimulai. Kamu kini menyandang gelar Penjaga Kronik — Mode Arsiparis telah terbuka untuk tantangan lanjutan!"
+      }
+    ],
+    "epilogue_alternate_ending": [
+      {
+        "speaker": "Si 9",
+        "short_text": "WAH! Kamu meraih 3 Bintang di SEMUA 17 permainan! Ending Rahasia Kronik Emas terbuka!",
+        "full_text": "Sungguh tak terbayangkan... Seluruh 17 permainan di 4 distrik telah mencapai 3 Bintang sempurna! Dewan Pilar dan Si 0 kini berdiri setara dalam Lingkaran Emas MathLand. Terima kasih telah membuktikan bahwa setiap anak mampu bertumbuh tanpa takut salah."
+      }
+    ],
+    "npc_si1": [
+      {
+        "speaker": "Si 1",
+        "short_text": "Ayo sering berlatih di Desa Angka! Kalau sudah siap, kita bisa tanding Duel Harmoni lagi!",
+        "full_text": "Menjadi yang pertama memang menyenangkan, tapi bekerja sama dengan 0 membuat 1 bisa tumbuh menjadi 10, 100, bahkan 1000!"
+      }
+    ],
+    "npc_penjaga_menara": [
+      {
+        "speaker": "Penjaga Menara",
+        "short_text": "Setiap pola punya rahasia kecil. Perhatikan selisih antar angka ya!",
+        "full_text": "Logika bukan tentang terburu-buru. Seperti timbangan kayu, ketenangan selalu membawa kita ke keseimbangan."
+      }
+    ],
+    "npc_si9": [
+      {
+        "speaker": "Si 9",
+        "short_text": "Coba lihat Jam Raksasa di tengah pulau—jarumnya selalu mengikuti waktu aslimu!",
+        "full_text": "Dulu aku mengira menjadi angka terbesar berarti tidak boleh pernah salah. Kini aku belajar dari Si 0 bahwa keberanian mencoba jauh lebih berharga."
+      }
+    ],
+    "npc_pedagang_pasar": [
+      {
+        "speaker": "Pedagang Pasar",
+        "short_text": "Kumpulkan koin dari permainan dan tukarkan di Kios MathMart Si 0!",
+        "full_text": "Pasar yang sehat mengajarkan dua hal: menikmati hasil belajar hari ini, dan bersabar menabung untuk impian besar esok hari."
+      }
+    ]
+  },
+  "lore_logs": [
+    {
+      "id": "lore_01",
+      "number": 1,
+      "district_id": "desa_angka",
+      "title": "Catatan #01 — Hari Ketika Nol Dihapus",
+      "source": "Kepingan dekat Kios MathMart",
+      "unlock_hint": "Temukan kepingan cahaya di Pusat Pulau atau selesaikan Prolog.",
+      "archive_text": "Pada sore keemasan bertahun lalu, Dewan Pilar menandatangani Protokol Eliminasi Nol. Mereka mengira pulau akan lebih cemerlang jika hanya diisi angka 1 sampai 9."
+    },
+    {
+      "id": "lore_02",
+      "number": 2,
+      "district_id": "desa_angka",
+      "title": "Catatan #02 — Jembatan Tanpa Awal",
+      "source": "Desa Angka & Operasi",
+      "unlock_hint": "Temukan kepingan cahaya di Desa Angka atau mainkan Bridge Crossing.",
+      "archive_text": "Begitu 0 menghilang, penggaris kayu Desa Angka kehilangan titik pangkalnya. Penduduk tidak lagi tahu dari mana harus mengukur langkah pertama."
+    },
+    {
+      "id": "lore_03",
+      "number": 3,
+      "district_id": "desa_angka",
+      "title": "Catatan #03 — Pengakuan Sang Pionir",
+      "source": "Hadiah Duel Si 1",
+      "unlock_hint": "Menangkan Duel Harmoni melawan Si 1 di Act I.",
+      "archive_text": "Si 1 menulis di buku hariannya: 'Aku sombong karena mengira 1 bisa berdiri sendiri. Ternyata 10, 20, dan 100 hanyalah mimpi tanpa kehadiran Si 0.'"
+    },
+    {
+      "id": "lore_04",
+      "number": 4,
+      "district_id": "menara_logika",
+      "title": "Catatan #04 — Poros Timbangan",
+      "source": "Menara Logika & Pola",
+      "unlock_hint": "Temukan kepingan cahaya di Menara Logika.",
+      "archive_text": "Timbangan kayu di puncak Menara tidak pernah bisa diam lurus. Tanpa angka nol sebagai simbol kesetaraan (selisih = 0), setiap sisi selalu merasa kurang."
+    },
+    {
+      "id": "lore_05",
+      "number": 5,
+      "district_id": "menara_logika",
+      "title": "Catatan #05 — Gerbong yang Terhenti",
+      "source": "Stasiun Kereta Pola",
+      "unlock_hint": "Selesaikan Side Quest di Menara Logika.",
+      "archive_text": "Kereta Pola berhenti berbunyi karena Lift Nilai Tempat kehilangan kolom puluhan dan ratusan yang membutuhkan angka 0 sebagai penahan tempat."
+    },
+    {
+      "id": "lore_06",
+      "number": 6,
+      "district_id": "menara_logika",
+      "title": "Catatan #06 — Simetri Bayangan",
+      "source": "Hadiah Duel Timbangan Bayangan",
+      "unlock_hint": "Menangkan Duel Harmoni melawan Timbangan Bayangan di Act II.",
+      "archive_text": "Ketika Timbangan Bayangan akhirnya datar, cahaya ungu memancar dari poros tengahnya. Keseimbangan tidak berarti menghilangkan perbedaan, melainkan menyatukannya dengan adil."
+    },
+    {
+      "id": "lore_07",
+      "number": 7,
+      "district_id": "teluk_geometri",
+      "title": "Catatan #07 — Jarum Jam di 00:00",
+      "source": "Teluk Geometri & Ukuran",
+      "unlock_hint": "Temukan kepingan cahaya di pantai Teluk Geometri.",
+      "archive_text": "Penduduk Teluk takut menatap pukul 00:00 pada Jam Raksasa. Mereka lupa bahwa tepat setelah tengah malam, matahari pagi bersiap terbit kembali."
+    },
+    {
+      "id": "lore_08",
+      "number": 8,
+      "district_id": "teluk_geometri",
+      "title": "Catatan #08 — Rahasia Si 9",
+      "source": "Surat Terlipat Dewan Pilar",
+      "unlock_hint": "Berbicara dengan Si 9 di Teluk Geometri.",
+      "archive_text": "Di balik jubah megahnya, Si 9 menyembunyikan ketakutan terbesar: ia merasa nilai dirinya hanya berharga jika selalu sempurna tanpa pernah salah sekali pun."
+    },
+    {
+      "id": "lore_09",
+      "number": 9,
+      "district_id": "teluk_geometri",
+      "title": "Catatan #09 — Siklus yang Pulih",
+      "source": "Hadiah Duel Si 9",
+      "unlock_hint": "Menangkan Duel Harmoni melawan Si 9 di Act III.",
+      "archive_text": "Saat Kristal Biru menyala, air Teluk kembali berkilau dan Jam Raksasa berdetak seirama dengan jam nyata para penjelajah MathLand."
+    },
+    {
+      "id": "lore_10",
+      "number": 10,
+      "district_id": "pasar_dunia_nyata",
+      "title": "Catatan #10 — Air Mancur Koin",
+      "source": "Pasar Dunia Nyata",
+      "unlock_hint": "Temukan kepingan cahaya di Pasar Dunia Nyata.",
+      "archive_text": "Dahulu, anak-anak menukar koin belajarnya dengan kebaikan di pasar—bukan untuk pamer, melainkan untuk merayakan kesabaran menabung dan berbagi."
+    },
+    {
+      "id": "lore_11",
+      "number": 11,
+      "district_id": "pasar_dunia_nyata",
+      "title": "Catatan #11 — Dua Pilihan Bijak",
+      "source": "Pilihan Moral Act IV",
+      "unlock_hint": "Tentukan pilihan moralmu bersama Pedagang Pasar di Act IV.",
+      "archive_text": "Baik berbagi hari ini maupun menabung untuk tujuan besar esok hari sama-sama membutuhkan kebijaksanaan—keduanya melatih hati dan pikiran."
+    },
+    {
+      "id": "lore_12",
+      "number": 12,
+      "district_id": "pasar_dunia_nyata",
+      "title": "Catatan #12 — Titik Pusat (The Zero Point)",
+      "source": "Hadiah Epilog / Absolute Null",
+      "unlock_hint": "Kalahkan Absolute Null di Epilog untuk menuntaskan Kronik MathLand.",
+      "archive_text": "Nol bukanlah ketiadaan, dan salah bukanlah akhir. Si 0 adalah Titik Pusat tempat setiap keberanian belajar dimulai kembali."
+    }
+  ]
+}

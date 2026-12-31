@@ -660,10 +660,7 @@ func _on_mulai_pressed() -> void:
 func _on_grade_selected(grade: int) -> void:
 	if GameManager:
 		GameManager.select_grade(grade)
-		GameManager.transition_to(GameManager.GameState.HUB)
-	_grade_panel.visible = false
-	_hub_preview_panel.visible = true
-	_status_label.text = "Kelas %d aktif! Pilih mini-game Distrik 1 untuk menguji Rust Question Engine." % grade
+		GameManager.go_to_hub()
 
 
 func _on_cycle_demo_time_pressed() -> void:

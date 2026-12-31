@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3 uid="uid://mathland_math_launch"]
+
+[ext_resource type="Script" path="res://scripts/minigames/MathLaunch.gd" id="1_launch"]
+
+[node name="MathLaunch" type="Node3D"]
+script = ExtResource("1_launch")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.965926, -0.224144, 0.12941, 0, 0.5, 0.866025, -0.258819, -0.836516, 0.482963, 0, 10, 0)
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 3.3, 6.8)
+fov = 52.0
+current = true

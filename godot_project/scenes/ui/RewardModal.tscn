@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://mathland_reward_modal"]
+
+[ext_resource type="Script" path="res://scenes/ui/RewardModal.gd" id="1_reward"]
+
+[node name="RewardModal" type="CanvasLayer"]
+script = ExtResource("1_reward")

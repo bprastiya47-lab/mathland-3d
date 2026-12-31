@@ -198,6 +198,22 @@ func play_sfx(cue_name: String, pitch_jitter: float = 0.04) -> void:
 	player.play()
 
 
+## Speaks Indonesian question prompts via Godot 4 TTS (graceful no-op if unavailable).
+func speak_text(text: String) -> void:
+	if text.is_empty():
+		return
+	play_sfx("pop", 0.02)
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		return
+	var voices: PackedStringArray = DisplayServer.tts_get_voices_for_language("id")
+	if voices.is_empty():
+		voices = DisplayServer.tts_get_voices_for_language("en")
+	if voices.is_empty():
+		return
+	DisplayServer.tts_stop()
+	DisplayServer.tts_speak(text, voices[0], 65, 1.05, 0.95)
+
+
 func _on_day_night_phase_changed(_new_phase: int, _phase_name: String) -> void:
 	set_time_phase_bgm(DayNightCycle.get_phase_slug())
 

@@ -15,6 +15,8 @@ macos.release = "res://bin/macos/libmathland_core.dylib"
 linux.debug.x86_64 = "res://bin/linux/libmathland_core.so"
 linux.release.x86_64 = "res://bin/linux/libmathland_core.so"
 
-# WebAssembly (HTML5 / Vercel deployment)
+# WebAssembly (HTML5 / Vercel deployment — single-threaded & general wasm32 tags)
 web.debug.wasm32 = "res://bin/web/mathland_core.wasm"
 web.release.wasm32 = "res://bin/web/mathland_core.wasm"
+web.debug.nothreads.wasm32 = "res://bin/web/mathland_core.wasm"
+web.release.nothreads.wasm32 = "res://bin/web/mathland_core.wasm"

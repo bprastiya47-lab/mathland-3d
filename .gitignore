@@ -1,14 +1,15 @@
-# Rust build artifacts
+# Rust build caches & intermediate artifacts (never commit)
 rust_core/target/
 **/*.rs.bk
 
-# Godot 4 cache, temporary files, and compiled GDExtension binaries
+# Godot 4 editor cache & temporary files
 godot_project/.godot/
 godot_project/*.translation
-godot_project/bin/
 
-# Exported WebAssembly build output (rebuilt before Vercel deploy)
-web_build/
+# Large native desktop GDExtension binaries (rebuilt via scripts/build_desktop.ps1)
+godot_project/bin/windows/
+godot_project/bin/macos/
+godot_project/bin/linux/
 
 # OS & editor files
 .DS_Store

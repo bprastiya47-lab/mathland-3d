@@ -1,0 +1,321 @@
+class_name MiniGameShell
+extends CanvasLayer
+## Uniform Mini-Game UI Template for all 17 MathLand 3D mini-games.
+##
+## Layout:
+## - Top-left: `← Peta` button + 5-dot progress indicator (`● ● ○ ○ ○`).
+## - Top-center: concise question banner + 🔊 TTS speaker button (`AudioManager.speak_text`).
+## - Top-right: live Dual Currency (`⭐` / `🪙`) + Grade pill.
+## - Bottom-left: Si 0 hint / scaffolding bubble + on-demand `💡 Petunjuk` button.
+## - Bottom-center: accessible answer choices (plus optional Grade 3 direct input).
+## - Hosts `RewardModal.tscn` for end-of-session stars & coins summary.
+
+signal back_to_map_requested
+signal answer_selected(answer_value: int)
+signal replay_requested
+
+const RewardModalScene = preload("res://scenes/ui/RewardModal.tscn")
+
+var _progress_lbl: Label
+var _question_lbl: Label
+var _currency_lbl: Label
+var _si0_bubble_panel: PanelContainer
+var _si0_bubble_lbl: Label
+var _choices_hbox: HBoxContainer
+var _direct_input_row: HBoxContainer
+var _direct_input: LineEdit
+var _reward_modal: CanvasLayer
+
+var _current_tts_text: String = ""
+var _total_questions: int = 5
+var _solved_count: int = 0
+var _inputs_locked: bool = false
+
+
+func _ready() -> void:
+	layer = 20
+	_build_ui()
+
+	_reward_modal = RewardModalScene.instantiate()
+	add_child(_reward_modal)
+	_reward_modal.replay_requested.connect(func() -> void:
+		replay_requested.emit()
+	)
+
+	if GameManager:
+		GameManager.currency_changed.connect(_on_currency_changed)
+		GameManager.question_presented.connect(display_question)
+		GameManager.answer_evaluated.connect(_on_answer_evaluated)
+		GameManager.hint_shown.connect(show_si0_message)
+		GameManager.session_completed.connect(_on_session_completed)
+		_on_currency_changed(GameManager.get_stars(), GameManager.get_coins())
+
+
+func set_inputs_locked(locked: bool) -> void:
+	_inputs_locked = locked
+	for child in _choices_hbox.get_children():
+		if child is Button:
+			(child as Button).disabled = locked
+
+
+func display_question(question: Dictionary) -> void:
+	_inputs_locked = false
+	_total_questions = int(question.get("total_questions", 5))
+	var q_idx: int = int(question.get("question_index", 0))
+	_solved_count = q_idx
+	_update_progress_dots(_solved_count, _total_questions)
+
+	_question_lbl.text = String(question.get("prompt_text", ""))
+	_current_tts_text = String(question.get("tts_text", _question_lbl.text))
+
+	# Show warm welcoming Si 0 cue on question 1, keep clean afterwards
+	if q_idx == 0:
+		show_si0_message("Ayo kerjakan pelan-pelan bersama Si 0! Klik 💡 jika butuh petunjuk.")
+	else:
+		_si0_bubble_panel.visible = false
+
+	_rebuild_answer_buttons(question)
+
+
+func show_si0_message(text: String) -> void:
+	if text.is_empty():
+		return
+	_si0_bubble_lbl.text = "⚪ Si 0: %s" % text
+	_si0_bubble_panel.visible = true
+
+
+func _rebuild_answer_buttons(question: Dictionary) -> void:
+	for child in _choices_hbox.get_children():
+		child.queue_free()
+
+	var payload: Dictionary = question.get("payload", {})
+	if payload.get("options") is Array and not (payload["options"] as Array).is_empty():
+		for raw_opt in payload["options"]:
+			if raw_opt is Dictionary:
+				var ans_id: int = int(raw_opt.get("answer_id", 0))
+				var label_txt: String = String(raw_opt.get("label", str(ans_id)))
+				_add_choice_button(label_txt, ans_id)
+	else:
+		var choices: Array = question.get("choices", [])
+		for c in choices:
+			var val: int = int(c)
+			_add_choice_button(str(val), val)
+
+	var allow_direct: bool = bool(question.get("allow_direct_input", false))
+	_direct_input_row.visible = allow_direct
+	if _direct_input:
+		_direct_input.text = ""
+
+
+func _add_choice_button(label_text: String, answer_val: int) -> void:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.custom_minimum_size = Vector2(124, 58)
+	btn.add_theme_font_size_override("font_size", 22)
+	btn.pressed.connect(func() -> void:
+		if not _inputs_locked:
+			answer_selected.emit(answer_val)
+	)
+	_choices_hbox.add_child(btn)
+
+
+func _on_direct_submit() -> void:
+	if _inputs_locked or _direct_input == null:
+		return
+	var txt := _direct_input.text.strip_edges()
+	if txt.is_valid_int():
+		answer_selected.emit(int(txt))
+		_direct_input.text = ""
+	else:
+		show_si0_message("Masukkan angka saja ya, misalnya 12!")
+		if AudioManager:
+			AudioManager.play_sfx("plop")
+
+
+func _on_answer_evaluated(result: Dictionary) -> void:
+	var eval_dict: Dictionary = result.get("evaluation", {})
+	var is_correct: bool = bool(eval_dict.get("is_correct", false))
+	var msg: String = String(eval_dict.get("mascot_message", ""))
+
+	if is_correct:
+		_solved_count += 1
+		_update_progress_dots(_solved_count, _total_questions)
+		if not msg.is_empty():
+			show_si0_message(msg)
+	else:
+		var hint: Variant = eval_dict.get("hint_text", null)
+		if hint is String and not hint.is_empty():
+			show_si0_message("%s\n💡 %s" % [msg, hint])
+		elif not msg.is_empty():
+			show_si0_message(msg)
+
+
+func _on_session_completed(report: Dictionary) -> void:
+	set_inputs_locked(true)
+	_update_progress_dots(_total_questions, _total_questions)
+	if _reward_modal:
+		_reward_modal.show_reward(report)
+
+
+func _on_currency_changed(stars: int, coins: int) -> void:
+	var grade: int = GameManager.get_selected_grade() if GameManager else 1
+	if _currency_lbl:
+		_currency_lbl.text = "🎒 Kls %d  |  ⭐ %d  |  🪙 %d" % [grade, stars, coins]
+
+
+func _update_progress_dots(done: int, total: int) -> void:
+	var dots: Array[String] = []
+	for i in range(total):
+		dots.append("●" if i < done else "○")
+	if _progress_lbl:
+		_progress_lbl.text = " ".join(dots)
+
+
+func _build_ui() -> void:
+	# --- Top Bar ---
+	var top_bar := HBoxContainer.new()
+	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_bar.offset_left = 16
+	top_bar.offset_top = 12
+	top_bar.offset_right = -16
+	top_bar.offset_bottom = 84
+	top_bar.add_theme_constant_override("separation", 12)
+	add_child(top_bar)
+
+	# Top-Left: ← Peta + 5-dot progress indicator
+	var left_v := VBoxContainer.new()
+	left_v.add_theme_constant_override("separation", 4)
+	top_bar.add_child(left_v)
+
+	var back_btn := Button.new()
+	back_btn.text = "← Peta"
+	back_btn.custom_minimum_size = Vector2(105, 38)
+	back_btn.pressed.connect(func() -> void:
+		if AudioManager:
+			AudioManager.play_sfx("pop")
+		back_to_map_requested.emit()
+		if GameManager:
+			GameManager.go_to_hub()
+	)
+	left_v.add_child(back_btn)
+
+	_progress_lbl = Label.new()
+	_progress_lbl.text = "○ ○ ○ ○ ○"
+	_progress_lbl.add_theme_font_size_override("font_size", 20)
+	_progress_lbl.add_theme_color_override("font_color", Color("#FDE047"))
+	left_v.add_child(_progress_lbl)
+
+	# Top-Center: Question Banner + 🔊 TTS Speaker Button
+	var banner := PanelContainer.new()
+	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b_style := StyleBoxFlat.new()
+	b_style.bg_color = Color("#FFFBEB")
+	b_style.border_color = Color("#38BDF8")
+	b_style.set_border_width_all(3)
+	b_style.set_corner_radius_all(16)
+	b_style.set_content_margin_all(10)
+	banner.add_theme_stylebox_override("panel", b_style)
+	top_bar.add_child(banner)
+
+	var b_row := HBoxContainer.new()
+	b_row.add_theme_constant_override("separation", 10)
+	banner.add_child(b_row)
+
+	_question_lbl = Label.new()
+	_question_lbl.text = "Memuat soal..."
+	_question_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_question_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_question_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_question_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_question_lbl.add_theme_font_size_override("font_size", 20)
+	_question_lbl.add_theme_color_override("font_color", Color("#0F172A"))
+	b_row.add_child(_question_lbl)
+
+	var tts_btn := Button.new()
+	tts_btn.text = "🔊"
+	tts_btn.tooltip_text = "Bacakan soal"
+	tts_btn.custom_minimum_size = Vector2(48, 48)
+	tts_btn.add_theme_font_size_override("font_size", 22)
+	tts_btn.pressed.connect(func() -> void:
+		if AudioManager:
+			AudioManager.speak_text(_current_tts_text)
+	)
+	b_row.add_child(tts_btn)
+
+	# Top-Right: Currency & Hint Button
+	var right_v := VBoxContainer.new()
+	right_v.add_theme_constant_override("separation", 4)
+	top_bar.add_child(right_v)
+
+	_currency_lbl = Label.new()
+	_currency_lbl.text = "🎒 Kls 1 | ⭐ 0 | 🪙 0"
+	_currency_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_currency_lbl.add_theme_font_size_override("font_size", 16)
+	right_v.add_child(_currency_lbl)
+
+	var hint_btn := Button.new()
+	hint_btn.text = "💡 Petunjuk Si 0"
+	hint_btn.pressed.connect(func() -> void:
+		if GameManager:
+			GameManager.request_hint()
+	)
+	right_v.add_child(hint_btn)
+
+	# --- Bottom-Left: Si 0 Hint & Scaffolding Bubble ---
+	_si0_bubble_panel = PanelContainer.new()
+	_si0_bubble_panel.name = "Si0HintBubble"
+	_si0_bubble_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_si0_bubble_panel.offset_left = 18
+	_si0_bubble_panel.offset_right = 420
+	_si0_bubble_panel.offset_top = -188
+	_si0_bubble_panel.offset_bottom = -104
+	var s_style := StyleBoxFlat.new()
+	s_style.bg_color = Color("#FFFBEB")
+	s_style.border_color = Color("#F59E0B")
+	s_style.set_border_width_all(3)
+	s_style.set_corner_radius_all(16)
+	s_style.set_content_margin_all(10)
+	_si0_bubble_panel.add_theme_stylebox_override("panel", s_style)
+	add_child(_si0_bubble_panel)
+
+	_si0_bubble_lbl = Label.new()
+	_si0_bubble_lbl.text = "⚪ Si 0 siap membantumu!"
+	_si0_bubble_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_si0_bubble_lbl.add_theme_font_size_override("font_size", 14)
+	_si0_bubble_lbl.add_theme_color_override("font_color", Color("#78350F"))
+	_si0_bubble_panel.add_child(_si0_bubble_lbl)
+
+	# --- Bottom-Center: Answer Choices & Optional Grade 3 Direct Input ---
+	var bottom_box := VBoxContainer.new()
+	bottom_box.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_box.offset_left = 24
+	bottom_box.offset_right = -24
+	bottom_box.offset_top = -96
+	bottom_box.offset_bottom = -14
+	bottom_box.alignment = BoxContainer.ALIGNMENT_END
+	bottom_box.add_theme_constant_override("separation", 6)
+	add_child(bottom_box)
+
+	_choices_hbox = HBoxContainer.new()
+	_choices_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_choices_hbox.add_theme_constant_override("separation", 14)
+	bottom_box.add_child(_choices_hbox)
+
+	_direct_input_row = HBoxContainer.new()
+	_direct_input_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_direct_input_row.add_theme_constant_override("separation", 8)
+	_direct_input_row.visible = false
+	bottom_box.add_child(_direct_input_row)
+
+	_direct_input = LineEdit.new()
+	_direct_input.placeholder_text = "Atau ketik jawaban (Kelas 3)..."
+	_direct_input.custom_minimum_size = Vector2(220, 34)
+	_direct_input.text_submitted.connect(func(_t: String) -> void:
+		_on_direct_submit()
+	)
+	_direct_input_row.add_child(_direct_input)
+
+	var send_btn := Button.new()
+	send_btn.text = "Kirim ✓"
+	send_btn.pressed.connect(_on_direct_submit)
+	_direct_input_row.add_child(send_btn)

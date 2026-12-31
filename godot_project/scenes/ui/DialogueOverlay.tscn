@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://mathland_dialogue_overlay"]
+
+[ext_resource type="Script" path="res://scenes/ui/DialogueOverlay.gd" id="1_dlg"]
+
+[node name="DialogueOverlay" type="CanvasLayer"]
+script = ExtResource("1_dlg")

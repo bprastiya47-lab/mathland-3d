@@ -46,6 +46,8 @@ func _ready() -> void:
 	_build_procedural_si0()
 	_connect_systems()
 	set_mood("idle")
+	if GameManager:
+		apply_loadout(GameManager.get_loadout())
 
 
 func _process(delta: float) -> void:
@@ -53,6 +55,7 @@ func _process(delta: float) -> void:
 	_update_idle_motion(delta)
 	_update_eye_blink(delta)
 	_update_night_glow(delta)
+	_update_companion_orbit(delta)
 
 
 ## Signature Move 1: Squash-and-stretch 360° celebratory jump (`boing` SFX + particles).
@@ -126,6 +129,18 @@ func roll_to(target_pos: Vector3, duration: float = 1.0) -> void:
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
+## Drives continuous rolling + cheerful bounce animation during Hub free-roam movement.
+func apply_roam_motion(velocity_xz: Vector3, delta: float) -> void:
+	var speed: float = velocity_xz.length()
+	if speed < 0.05:
+		return
+	var target_yaw: float = atan2(velocity_xz.x, velocity_xz.z)
+	rotation.y = lerp_angle(rotation.y, target_yaw, clampf(delta * 9.0, 0.0, 1.0))
+	if not _is_jumping:
+		_visual_root.rotation.x += speed * delta * 2.2
+		_visual_root.position.y = _base_visual_y + abs(sin(_time_accum * 9.5)) * 0.14
+
+
 ## Updates Si 0's emotional posture & facial expression (`idle`, `happy`, `curious`, `encouraging`, `celebrate`).
 func set_mood(mood: String) -> void:
 	current_mood = mood
@@ -158,6 +173,23 @@ func get_accessory_socket() -> Node3D:
 ## Returns the anchor around Si 0 where purchased floating companions orbit.
 func get_companion_anchor() -> Node3D:
 	return _companion_anchor
+
+
+## Immediately equips purchased 3D Si 0 accessories and floating companions from MathMart.
+func apply_loadout(loadout: Dictionary) -> void:
+	if _accessory_socket:
+		for child in _accessory_socket.get_children():
+			child.queue_free()
+		var acc_id: Variant = loadout.get("si0_accessory", null)
+		if acc_id is String and not acc_id.is_empty():
+			_spawn_accessory_mesh(acc_id)
+
+	if _companion_anchor:
+		for child in _companion_anchor.get_children():
+			child.queue_free()
+		var comp_id: Variant = loadout.get("floating_companion", null)
+		if comp_id is String and not comp_id.is_empty():
+			_spawn_companion_mesh(comp_id)
 
 
 func _build_procedural_si0() -> void:
@@ -301,6 +333,7 @@ func _build_procedural_si0() -> void:
 func _connect_systems() -> void:
 	if GameManager:
 		GameManager.answer_evaluated.connect(_on_answer_evaluated)
+		GameManager.loadout_changed.connect(apply_loadout)
 
 
 func _on_click_area_input_event(
@@ -310,6 +343,8 @@ func _on_click_area_input_event(
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		trigger_360_jump()
+		if GameManager:
+			GameManager.record_si0_interaction()
 		clicked.emit(self)
 
 
@@ -355,3 +390,148 @@ func _update_night_glow(delta: float) -> void:
 	_night_light.light_energy = lerpf(_night_light.light_energy, target_energy, clampf(delta * 4.0, 0.0, 1.0))
 	_body_material.emission_enabled = night_factor > 0.25
 	_body_material.emission_energy_multiplier = night_factor * 0.45 * pulse
+
+
+func _update_companion_orbit(_delta: float) -> void:
+	if _companion_anchor == null or _companion_anchor.get_child_count() == 0:
+		return
+	var angle: float = _time_accum * 1.7
+	_companion_anchor.position = Vector3(
+		cos(angle) * 0.95,
+		0.85 + sin(_time_accum * 3.1) * 0.16,
+		sin(angle) * 0.65
+	)
+	_companion_anchor.rotation.y = -angle
+
+
+func _spawn_accessory_mesh(acc_id: String) -> void:
+	var root := Node3D.new()
+	match acc_id:
+		"acc_ribbon_bow":
+			var mat := _toy_mat(Color("#F43F5E"))
+			for s in [-1.0, 1.0]:
+				var wing := MeshInstance3D.new()
+				var box := BoxMesh.new()
+				box.size = Vector3(0.24, 0.14, 0.08)
+				wing.mesh = box
+				wing.material_override = mat
+				wing.position = Vector3(0.14 * s, 0.08, 0.08)
+				wing.rotation_degrees.z = -18.0 * s
+				root.add_child(wing)
+		"acc_star_glasses":
+			var mat := _toy_mat(Color("#FACC15"))
+			for s in [-1.0, 1.0]:
+				var ring := MeshInstance3D.new()
+				var t := TorusMesh.new()
+				t.inner_radius = 0.06
+				t.outer_radius = 0.11
+				ring.mesh = t
+				ring.material_override = mat
+				ring.rotation_degrees.x = 90.0
+				ring.position = Vector3(0.15 * s, -0.28, 0.22)
+				root.add_child(ring)
+		"acc_chef_hat":
+			var mat := _toy_mat(Color("#FFFFFF"))
+			var brim := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 0.24
+			c.bottom_radius = 0.22
+			c.height = 0.16
+			brim.mesh = c
+			brim.material_override = mat
+			brim.position = Vector3(0.0, 0.08, 0.0)
+			root.add_child(brim)
+			var puff := MeshInstance3D.new()
+			var sph := SphereMesh.new()
+			sph.radius = 0.28
+			sph.height = 0.34
+			puff.mesh = sph
+			puff.material_override = mat
+			puff.position = Vector3(0.0, 0.26, 0.0)
+			root.add_child(puff)
+		"acc_explorer_hat":
+			var mat := _toy_mat(Color("#D97706"))
+			var brim := MeshInstance3D.new()
+			var bc := CylinderMesh.new()
+			bc.top_radius = 0.42
+			bc.bottom_radius = 0.44
+			bc.height = 0.05
+			brim.mesh = bc
+			brim.material_override = mat
+			brim.position = Vector3(0.0, 0.05, 0.0)
+			root.add_child(brim)
+			var dome := MeshInstance3D.new()
+			var dc := CylinderMesh.new()
+			dc.top_radius = 0.20
+			dc.bottom_radius = 0.26
+			dc.height = 0.22
+			dome.mesh = dc
+			dome.material_override = mat
+			dome.position = Vector3(0.0, 0.16, 0.0)
+			root.add_child(dome)
+		"acc_golden_crown":
+			var mat := _toy_mat(Color("#FACC15"))
+			mat.metallic = 0.35
+			mat.roughness = 0.35
+			var band := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 0.24
+			c.bottom_radius = 0.20
+			c.height = 0.20
+			c.radial_segments = 6
+			band.mesh = c
+			band.material_override = mat
+			band.position = Vector3(0.0, 0.12, 0.0)
+			root.add_child(band)
+	_accessory_socket.add_child(root)
+
+
+func _spawn_companion_mesh(comp_id: String) -> void:
+	var root := Node3D.new()
+	match comp_id:
+		"comp_butterfly":
+			var mat := _toy_mat(Color("#F472B6"))
+			for s in [-1.0, 1.0]:
+				var wing := MeshInstance3D.new()
+				var box := BoxMesh.new()
+				box.size = Vector3(0.24, 0.18, 0.04)
+				wing.mesh = box
+				wing.material_override = mat
+				wing.position = Vector3(0.14 * s, 0.0, 0.0)
+				wing.rotation_degrees.z = 22.0 * s
+				root.add_child(wing)
+		"comp_bluebird":
+			var body := MeshInstance3D.new()
+			var sph := SphereMesh.new()
+			sph.radius = 0.16
+			sph.height = 0.28
+			body.mesh = sph
+			body.material_override = _toy_mat(Color("#38BDF8"))
+			root.add_child(body)
+		"comp_firefly":
+			var orb := MeshInstance3D.new()
+			var sph := SphereMesh.new()
+			sph.radius = 0.11
+			sph.height = 0.22
+			orb.mesh = sph
+			var mat := _toy_mat(Color("#FDE047"))
+			mat.emission_enabled = true
+			mat.emission = Color("#FDE047")
+			mat.emission_energy_multiplier = 2.0
+			orb.material_override = mat
+			root.add_child(orb)
+		"comp_mini_paper_dragon":
+			var body := MeshInstance3D.new()
+			var prism := BoxMesh.new()
+			prism.size = Vector3(0.22, 0.16, 0.38)
+			body.mesh = prism
+			body.material_override = _toy_mat(Color("#A78BFA"))
+			root.add_child(body)
+	_companion_anchor.add_child(root)
+
+
+func _toy_mat(col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.72
+	return m

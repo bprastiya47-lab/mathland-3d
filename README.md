@@ -1,109 +1,99 @@
-# MathLand 3D — Phase 1 Foundation
+# MathLand 3D — *THE ZERO PARADOX: Kronik Pulau MathLand*
 
-Interactive 3D educational math island for elementary students (Grades 1–3, ages 6–9), built with **Godot Engine 4 (GDScript)** for the 3D low-poly wooden-toy world and **Rust (`godot-rust` / GDExtension)** compiled to **WebAssembly** for Vercel deployment.
+Interactive 3D educational math island for elementary students (**Grades 1–3, ages 6–9**), built with **Godot Engine 4 (GDScript)** and **Rust (`godot-rust` / GDExtension)** targeting **WebAssembly (HTML5/WASM)** deployment on **Vercel** (`mathland.ohternyatapedia.my.id`).
 
 ---
 
-## Directory Structure
+## Implemented Features (Phases 1–5)
+- **Live Playable Title Screen (`100%` viewport)**: Real-time day/night cycle (Morning, Day, Golden Hour, Night + Demo Override), moving Pattern Train, Giant Clock synced to device local time, bobbing submarine, clickable Si 0 (`360°` bounce), clickable blocks/trees/clouds, cursor parallax, and smooth zoom into Grade 1/2/3 selection.
+- **Free-Roaming 4-District Hub World**: Playable **Si 0** movement (**WASD / Arrow keys** & **click-to-move**), 5 interactive 3D NPCs (*Arsiparis*, *Si 1*, *Penjaga Menara*, *Si 9*, *Pedagang Pasar*), collectible 3D **Lore Log Shards**, **4 Central Harmony Crystal Pedestals**, and clickable **MathMart / Kios Si 0**.
+- **All 17 Playable 3D Mini-Games**:
+  - **Desa Angka & Operasi** (`#4ADE80`, `#B45309`): *Math Builder*, *Bridge Crossing*, *Number Line Frog*, *Number Parking*, *Fair Share Penguins*.
+  - **Menara Logika & Pola** (`#A78BFA`, `#FEF3C7`): *Balance Scale*, *Place Value Elevator*, *Pattern Train*, *Vault Decoder*.
+  - **Teluk Geometri & Ukuran** (`#38BDF8`, `#FDE68A`): *Shape Submarine*, *Math Launch*, *Clock Tower*, *Measurement Garden*.
+  - **Pasar Dunia Nyata** (`#FB923C`, `#F472B6`): *Ice Cream Shop*, *Fraction Pizzeria*, *Mini Graph Zoo*, *Jump Pad Math*.
+- **5-Act Campaign, Quests & 5 Non-Violent Math Duels**: Dual-layer dialogue (`Singkat` / `Lengkap` + 🔊 TTS), **12 Lore Logs** (*Buku Kronik*), **6 Main Quests + 8 Side Quests**, Act IV Moral Choice, **Harmony Bar (`0–100%`)** + 3-streak **`Ledakan Kristal`**, 3-phase *Absolute Null* finale, *Mode Arsiparis*, and secret 17/17 3⭐ Alternate Ending.
+- **Dual Currency & MathMart Shop**: Stars (⭐ never spent) + Coins (🪙 strict anti-minus validation), 18 balanced items across 4 categories (live 3D accessories, companions, district decorations, and Parent/Teacher Voucher codes), persisted automatically to `user://save.json` (browser `IndexedDB` on Web).
+
+---
+
+## Architecture & Directory Structure
 
 ```text
 mathland-3d/
-├── vercel.json                            # Vercel HTML5/WASM hosting (COOP/COEP + WASM MIME)
-├── rust_core/                             # Rust GDExtension crate (pure logic + Godot bridge)
-│   ├── Cargo.toml
-│   ├── .cargo/config.toml                 # wasm32-unknown-emscripten side-module linker flags
+├── vercel.json                              # outputDirectory: web_build + COOP/COEP + WASM MIME
+├── scripts/
+│   ├── build_desktop.ps1                    # Rust unit tests + Windows .dll sync
+│   └── build_web.ps1                        # Rust wasm32-unknown-emscripten + Godot Web export
+├── rust_core/                               # GDExtension crate (native + WASM)
+│   ├── Cargo.toml                           # experimental-wasm + experimental-wasm-nothreads
+│   ├── .cargo/config.toml                   # Emscripten SIDE_MODULE=2 linker flags
 │   └── src/
-│       ├── lib.rs                         # MathLandCore GodotClass bridge
-│       ├── economy.rs                     # Dual Currency, MathMart Shop, Daily Missions, Badges, Save JSON
-│       └── question_engine.rs             # 4 Districts / 17-Game Registry, Dynamic Difficulty, Bridge Crossing & Math Builder
-└── godot_project/                         # Godot 4.3+ visual & scene engine (GL Compatibility / WebGL2)
+│       ├── lib.rs                           # MathLandCore GodotClass bridge
+│       ├── schema.rs                        # Unified JSON catalog loaders & structs
+│       ├── economy.rs                       # Dual Currency, MathMart, Daily Missions, Badges, Save JSON
+│       ├── question_engine.rs               # All 17 Grade 1-3 generators + Dynamic Difficulty
+│       ├── story.rs                         # 5-Act campaign, 12 Lore Logs, 6 Main + 8 Side Quests
+│       └── duel.rs                          # 5 Turn-Based Math Duels (Harmony Bar + Crystal Burst)
+└── godot_project/                           # Godot 4.3+ (GL Compatibility / WebGL2)
     ├── project.godot
-    ├── mathland_core.gdextension
-    ├── export_presets.cfg
-    ├── scenes/title/TitleScreen.tscn      # Live playable 100%-viewport Title Screen
-    ├── scripts/
-    │   ├── autoload/
-    │   │   ├── DayNightCycle.gd           # Real-time local clock + Demo Override toggle
-    │   │   ├── AudioManager.gd            # Adaptive Time-of-Day + District BGM & child-friendly SFX
-    │   │   └── GameManager.gd             # Rust MathLandCore bridge, Save/Load, TTS, HUD hooks
-    │   ├── mascot/Si0Mascot.gd            # Procedural 3D Torus Si 0 + 360° squash-and-stretch jump + night glow
-    │   └── world/TitleIslandController.gd # Parallax, micro-interactions, real-time Giant Clock, MULAI zoom
-    └── assets/                            # Audio (BGM/SFX), 3D models, materials
+    ├── mathland_core.gdextension            # Desktop + web.release/debug(.nothreads).wasm32
+    ├── export_presets.cfg                   # Web preset -> ../web_build/index.html
+    ├── data/                                # minigames_catalog, mathmart_catalog, missions_and_badges, story_script
+    ├── scenes/                              # title/, hub/, ui/, minigames/ (26 scenes total)
+    └── scripts/                             # autoload/, mascot/, world/, minigames/
 ```
 
 ---
 
-## Step-by-Step Local Verification & Build Guide
-
-### Prerequisites
-1. **Rust Toolchain** (`rustup`):
-   ```bash
-   rustup toolchain install stable
-   rustup toolchain install nightly
-   rustup component add rust-src --toolchain nightly
-   rustup target add wasm32-unknown-emscripten --toolchain nightly
-   ```
-2. **Emscripten SDK (`emsdk`)** (match your Godot 4.3+ export template, e.g. `3.1.74`):
-   ```bash
-   git clone https://github.com/emscripten-core/emsdk.git
-   cd emsdk
-   ./emsdk install 3.1.74
-   ./emsdk activate 3.1.74
-   # On Windows PowerShell:
-   .\emsdk_env.ps1
-   # On macOS/Linux:
-   source ./emsdk_env.sh
-   ```
-3. **Godot Engine 4.3+** (Standard build) + **Web Export Templates** installed via **Editor → Manage Export Templates**.
+## Threading & Browser Storage Architecture
+- **Single-Threaded WASM (Default)**: `rust_core/Cargo.toml` (`experimental-wasm-nothreads`) and `godot_project/export_presets.cfg` (`variant/thread_support=false`, `variant/extensions_support=true`) are aligned for maximum browser/Chromebook compatibility. `vercel.json` still sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` so switching to multi-threaded export later works immediately.
+- **Browser Save Persistence**: `GameManager.gd` writes JSON saves to `user://save.json` with explicit `flush()` + `close()`, which Godot 4 Web automatically persists in browser **`IndexedDB`** (`/userfs`).
 
 ---
 
-### Step 1 — Run Pure Rust Unit Tests
-Verify Dual Currency anti-minus protection, MathMart shop validation, Daily Missions reset, JSON Save/Load, Grade 1–3 scaling, Dynamic Difficulty (auto-lower after 2 consecutive wrongs), *Bridge Crossing*, and *Math Builder*:
-```bash
-cd rust_core
-cargo test -- --nocapture
-```
+## Step-by-Step Build & Deployment Guide
 
-### Step 2 — Build Native GDExtension & Sync to `godot_project/bin/`
-Compile the local desktop library and copy it into `godot_project/bin/windows/` (on Windows, just run the helper script):
+### 1. Local Verification & Desktop Build
 ```powershell
+# Run all 20 Rust unit tests + build & sync Windows GDExtension DLL
 .\scripts\build_desktop.ps1
 ```
-Or manually:
-```bash
-cd rust_core
-cargo build
-# Copy target/debug/mathland_core.dll -> godot_project/bin/windows/mathland_core.dll
-```
-Then open `godot_project/project.godot` in **Godot 4.3+** and press **F5** (`Play`).
-You should see:
-- `[GameManager] Rust MathLandCore GDExtension loaded successfully.` in the Output console.
-- The live 3D island with moving Pattern Train, rotating windmill, Giant Clock synced to your computer's local time, bobbing submarine, clickable Si 0 (`boing` 360° jump), clickable number blocks (`pop`), clickable clouds/trees, cursor parallax, and the **Demo Time-of-Day** toggle in the top bar.
+Open `godot_project/project.godot` in **Godot 4.3+** and press **F5** to play locally.
 
-### Step 3 — Build Rust GDExtension for WebAssembly (HTML5)
-Activate `emsdk_env` in your terminal first, then compile the WASM side module and copy it to `godot_project/bin/web/`:
-```bash
-cd rust_core
-cargo +nightly build --release -Zbuild-std --target wasm32-unknown-emscripten
-mkdir -p ../godot_project/bin/web
-cp target/wasm32-unknown-emscripten/release/mathland_core.wasm ../godot_project/bin/web/mathland_core.wasm
+### 2. Build Rust GDExtension for WebAssembly (`wasm32-unknown-emscripten`)
+Install Emscripten SDK once (recommended version `3.1.74` for Godot 4.3+):
+```powershell
+git clone https://github.com/emscripten-core/emsdk.git C:\emsdk
+cd C:\emsdk
+.\emsdk install 3.1.74
+.\emsdk activate 3.1.74
+.\emsdk_env.ps1
 ```
-`godot_project/mathland_core.gdextension` binds `web.release.wasm32` directly to `res://bin/web/mathland_core.wasm` so Godot Web Export bundles it cleanly.
-
-### Step 4 — Export Godot Project to `web_build/`
-Either use **Godot Editor → Project → Export → Web (Vercel HTML5/WASM) → Export Project**, or via CLI:
-```bash
-godot --headless --path godot_project --export-release "Web (Vercel HTML5/WASM)" ../web_build/index.html
+Then compile and sync `godot_project/bin/web/mathland_core.wasm`:
+```powershell
+cd "c:\mathland 3d"
+.\scripts\build_web.ps1
 ```
 
-### Step 5 — Preview Locally with Cross-Origin Isolation Headers
-Browsers block `file://` WASM loading. Serve `web_build/` with COOP/COEP headers locally (e.g., via Vercel CLI):
-```bash
-npx vercel dev
-```
-Or deploy directly to Vercel:
-```bash
-npx vercel --prod
-```
-`vercel.json` is pre-configured with `outputDirectory: "web_build"`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, and `application/wasm` headers.
+### 3. Export Godot 4 Web Build (`web_build/`)
+Make sure **Godot Web Export Templates** are installed (**Editor → Manage Export Templates → Download and Install**), then either:
+- **CLI**: `.\scripts\build_web.ps1 -ExportGodot`
+- **Godot Editor**: **Project → Export → `Web (Vercel HTML5/WASM)` → Export Project** to `../web_build/index.html`.
+
+### 4. Push to GitHub & Deploy on Vercel (`mathland.ohternyatapedia.my.id`)
+1. Test locally with COOP/COEP headers:
+   ```powershell
+   npx vercel dev
+   ```
+2. Push to GitHub (`web_build/` is allowed in `.gitignore`, while `rust_core/target/`, `godot_project/.godot/`, and desktop `.dll` binaries remain ignored):
+   ```powershell
+   git add .
+   git commit -m "build: export MathLand 3D WebAssembly bundle"
+   git push origin main
+   ```
+3. **Connect on Vercel**:
+   - Import `bprastiya47-lab/mathland-3d` in the Vercel Dashboard.
+   - Framework Preset: **Other** (Vercel reads `vercel.json` automatically with `outputDirectory: "web_build"`, COOP/COEP headers, and `application/wasm` MIME type).
+   - **Custom Subdomain**: Go to **Project Settings → Domains → Add `mathland.ohternyatapedia.my.id`**, then add the **CNAME** record (`mathland` → `cname.vercel-dns.com`) in your `ohternyatapedia.my.id` DNS provider.
+   - Or deploy directly via CLI: `npx vercel --prod`.
