@@ -14,6 +14,7 @@ const ShellScene = preload("res://scenes/ui/MiniGameShell.tscn")
 
 var _shell: CanvasLayer
 var _submarine: Node3D
+var _si0: Node3D
 var _gates_root: Node3D
 var _gate_positions: Dictionary = {}
 var _elapsed: float = 0.0
@@ -23,6 +24,10 @@ var _is_animating: bool = false
 func _ready() -> void:
 	_setup_underwater_sky()
 	_build_aquarium_stage()
+	if camera:
+		var target_pos: Vector3 = camera.position
+		camera.position = target_pos + Vector3(0.0, 1.15, 1.85)
+		create_tween().tween_property(camera, "position", target_pos, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	_shell = ShellScene.instantiate()
 	add_child(_shell)
@@ -34,8 +39,22 @@ func _ready() -> void:
 
 	if GameManager:
 		GameManager.question_presented.connect(_on_question_presented)
+		GameManager.hint_shown.connect(_on_hint_shown)
 
 	_start_new_session()
+
+
+func _exit_tree() -> void:
+	if GameManager:
+		if GameManager.question_presented.is_connected(_on_question_presented):
+			GameManager.question_presented.disconnect(_on_question_presented)
+		if GameManager.hint_shown.is_connected(_on_hint_shown):
+			GameManager.hint_shown.disconnect(_on_hint_shown)
+
+
+func _on_hint_shown(_txt: String) -> void:
+	if _si0 and _si0.has_method("trigger_thinking_tilt"):
+		_si0.call("trigger_thinking_tilt")
 
 
 func _process(delta: float) -> void:
@@ -66,9 +85,18 @@ func _setup_underwater_sky() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.65
 	env.ambient_light_color = Color("#BAE6FD")
-	env.ambient_light_energy = 0.85
+	env.ambient_light_energy = 0.88
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.96
+	env.fog_enabled = true
+	env.fog_light_color = Color("#38BDF8")
+	env.fog_density = 0.012
+	env.glow_enabled = true
+	env.glow_intensity = 0.40
+	env.glow_hdr_threshold = 1.05
 	world_env.environment = env
 
 
@@ -120,11 +148,11 @@ func _build_aquarium_stage() -> void:
 	dome.material_override = _matte_mat(Color("#38BDF8"), 0.25)
 	_submarine.add_child(dome)
 
-	var si0 := Si0MascotScript.new()
-	si0.scale = Vector3(0.45, 0.45, 0.45)
-	si0.position = Vector3(0.0, 0.28, 0.0)
-	si0.interactive_click_enabled = false
-	_submarine.add_child(si0)
+	_si0 = Si0MascotScript.new()
+	_si0.scale = Vector3(0.45, 0.45, 0.45)
+	_si0.position = Vector3(0.0, 0.28, 0.0)
+	_si0.interactive_click_enabled = false
+	_submarine.add_child(_si0)
 
 	_gates_root = Node3D.new()
 	add_child(_gates_root)
@@ -221,6 +249,8 @@ func _on_answer_selected(answer_id: int) -> void:
 		pass_tw.tween_property(_submarine, "position:z", -3.2, 0.38)
 		await pass_tw.finished
 	else:
+		if _si0 and _si0.has_method("trigger_thinking_tilt"):
+			_si0.call("trigger_thinking_tilt")
 		# Gentle bounce back on wrong gate
 		var back_tw := create_tween()
 		back_tw.tween_property(_submarine, "position", Vector3(0.0, 1.15, 3.0), 0.30)

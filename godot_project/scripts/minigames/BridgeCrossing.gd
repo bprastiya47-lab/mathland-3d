@@ -7,6 +7,7 @@ extends Node3D
 
 const Si0MascotScript = preload("res://scripts/mascot/Si0Mascot.gd")
 const ShellScene = preload("res://scenes/ui/MiniGameShell.tscn")
+const CozyProps = preload("res://scripts/world/CozyProps3D.gd")
 
 @onready var camera: Camera3D = $Camera3D
 @onready var sun_light: DirectionalLight3D = $DirectionalLight3D
@@ -24,6 +25,10 @@ var _is_animating: bool = false
 func _ready() -> void:
 	_setup_sky()
 	_build_river_stage()
+	if camera:
+		var target_pos: Vector3 = camera.position
+		camera.position = target_pos + Vector3(0.0, 1.15, 1.85)
+		create_tween().tween_property(camera, "position", target_pos, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	_shell = ShellScene.instantiate()
 	add_child(_shell)
@@ -35,8 +40,22 @@ func _ready() -> void:
 
 	if GameManager:
 		GameManager.question_presented.connect(_on_question_presented)
+		GameManager.hint_shown.connect(_on_hint_shown)
 
 	_start_new_session()
+
+
+func _exit_tree() -> void:
+	if GameManager:
+		if GameManager.question_presented.is_connected(_on_question_presented):
+			GameManager.question_presented.disconnect(_on_question_presented)
+		if GameManager.hint_shown.is_connected(_on_hint_shown):
+			GameManager.hint_shown.disconnect(_on_hint_shown)
+
+
+func _on_hint_shown(_txt: String) -> void:
+	if _si0 and _si0.has_method("trigger_thinking_tilt"):
+		_si0.call("trigger_thinking_tilt")
 
 
 func _start_new_session() -> void:
@@ -58,20 +77,25 @@ func _setup_sky() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.62
 	env.ambient_light_color = Color("#E0F2FE")
-	env.ambient_light_energy = 0.78
+	env.ambient_light_energy = 0.84
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.96
+	env.fog_enabled = true
+	env.fog_light_color = Color("#BAE6FD")
+	env.fog_density = 0.007
+	env.glow_enabled = true
+	env.glow_intensity = 0.35
+	env.glow_hdr_threshold = 1.08
 	world_env.environment = env
 
 
 func _build_river_stage() -> void:
-	# River Water
-	var river := MeshInstance3D.new()
-	var rm := PlaneMesh.new()
-	rm.size = Vector2(30.0, 22.0)
-	river.mesh = rm
+	# Stylized Animated River Water
+	var river := CozyProps.build_stylized_ocean(40.0, 24)
 	river.position = Vector3(0.0, -0.35, 0.0)
-	river.material_override = _matte_mat(Color("#38BDF8"), 0.25)
 	add_child(river)
 
 	# Left & Right Green Grass Riverbanks (#4ADE80)
@@ -191,6 +215,8 @@ func _on_answer_selected(answer_val: int) -> void:
 			_si0.roll_to(Vector3(step_x, 0.65, 0.0), 0.55)
 		await get_tree().create_timer(0.60).timeout
 	else:
+		if _si0 and _si0.has_method("trigger_thinking_tilt"):
+			_si0.call("trigger_thinking_tilt")
 		# Gentle wobble on wrong choice planks
 		var tw := create_tween()
 		tw.tween_property(_choice_planks_root, "position:x", 0.16, 0.08)

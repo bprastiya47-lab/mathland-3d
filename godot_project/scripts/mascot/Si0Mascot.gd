@@ -151,18 +151,28 @@ func set_mood(mood: String) -> void:
 			if mood == "celebrate":
 				trigger_360_jump()
 		"encouraging":
-			# Gentle supportive head tilt (never sad or scolding!)
-			if _mouth_mesh:
-				_mouth_mesh.scale = Vector3(1.05, 0.9, 1.0)
-			var tw := create_tween()
-			tw.tween_property(_visual_root, "rotation:z", deg_to_rad(10.0), 0.18)
-			tw.tween_property(_visual_root, "rotation:z", 0.0, 0.30)
+			trigger_thinking_tilt()
 		"curious":
 			if _mouth_mesh:
 				_mouth_mesh.scale = Vector3(0.75, 1.15, 1.0)
+			trigger_thinking_tilt()
 		_:
 			if _mouth_mesh:
 				_mouth_mesh.scale = Vector3.ONE
+
+
+## Signature Move 3: Gentle curious thinking tilt + soft squish on wrong answer or hint request.
+func trigger_thinking_tilt() -> void:
+	if _visual_root == null or _is_jumping:
+		return
+	if _mouth_mesh:
+		_mouth_mesh.scale = Vector3(1.05, 0.92, 1.0)
+	var tw := create_tween()
+	tw.tween_property(_visual_root, "rotation:z", deg_to_rad(11.0), 0.14).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(_visual_root, "scale", Vector3(1.06, 0.94, 1.06), 0.14)
+	tw.tween_property(_visual_root, "rotation:z", deg_to_rad(-8.0), 0.16).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_visual_root, "rotation:z", 0.0, 0.18).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(_visual_root, "scale", Vector3.ONE, 0.18)
 
 
 ## Returns the 3D socket for attaching purchased MathMart Si 0 accessories (hats/glasses).

@@ -2,6 +2,8 @@ extends "res://scripts/minigames/MiniGameBase.gd"
 ## District 2: Place Value Elevator (Lift Nilai Tempat)
 ## Move the wooden tower elevator using hundreds/tens/ones controls or answer choices.
 
+const CozyUI = preload("res://scripts/ui/CozyUI.gd")
+
 var _elevator_cab: Node3D
 var _floor_lbl: Label3D
 var _target_lbl: Label3D
@@ -79,41 +81,39 @@ func _build_place_value_dial_ui() -> void:
 
 	_dial_panel = PanelContainer.new()
 	_dial_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	_dial_panel.offset_left = -255
+	_dial_panel.offset_left = -265
 	_dial_panel.offset_right = -18
-	_dial_panel.offset_top = -110
-	_dial_panel.offset_bottom = 110
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color("#FFFBEB")
-	st.border_color = Color("#A78BFA")
-	st.set_border_width_all(3)
-	st.set_corner_radius_all(14)
-	st.set_content_margin_all(12)
-	_dial_panel.add_theme_stylebox_override("panel", st)
+	_dial_panel.offset_top = -132
+	_dial_panel.offset_bottom = 132
+	CozyUI.style_modal_card(_dial_panel, Color("#A78BFA"))
 	ui.add_child(_dial_panel)
 
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 8)
 	_dial_panel.add_child(v)
 
 	_dial_readout = Label.new()
 	_dial_readout.text = "Panel Lift: Lantai 0"
 	_dial_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dial_readout.add_theme_font_size_override("font_size", 16)
 	_dial_readout.add_theme_color_override("font_color", Color("#4C1D95"))
 	v.add_child(_dial_readout)
 
 	_btn_plus_100 = Button.new()
 	_btn_plus_100.text = "+100 (Ratusan)"
+	CozyUI.style_button(_btn_plus_100, "accent", Color("#A78BFA"))
 	_btn_plus_100.pressed.connect(_adjust_dial.bind(100))
 	v.add_child(_btn_plus_100)
 
 	var btn10 := Button.new()
 	btn10.text = "+10 (Puluhan)"
+	CozyUI.style_button(btn10, "cream", Color("#A78BFA"))
 	btn10.pressed.connect(_adjust_dial.bind(10))
 	v.add_child(btn10)
 
 	var btn1 := Button.new()
 	btn1.text = "+1 (Satuan)"
+	CozyUI.style_button(btn1, "cream", Color("#A78BFA"))
 	btn1.pressed.connect(_adjust_dial.bind(1))
 	v.add_child(btn1)
 
@@ -124,6 +124,7 @@ func _build_place_value_dial_ui() -> void:
 	var reset_b := Button.new()
 	reset_b.text = "Reset"
 	reset_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	CozyUI.style_button(reset_b, "frosted")
 	reset_b.pressed.connect(func() -> void:
 		_dial_value = 0
 		_sync_dial_visual()
@@ -133,6 +134,7 @@ func _build_place_value_dial_ui() -> void:
 	var go_b := Button.new()
 	go_b.text = "Naik!"
 	go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	CozyUI.style_button(go_b, "primary", Color("#22C55E"), "play", 15)
 	go_b.pressed.connect(func() -> void:
 		_on_answer_selected(_dial_value)
 	)

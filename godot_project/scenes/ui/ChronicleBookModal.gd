@@ -23,6 +23,8 @@ const CRYSTAL_SPECS: Array[Dictionary] = [
 	{"label": "Kristal Koral (Pasar)", "color": Color("#FB923C")},
 ]
 
+var _backdrop: ColorRect
+var _modal_panel: PanelContainer
 var _act_lbl: Label
 var _crystals_row: HBoxContainer
 var _archivist_btn: Button
@@ -41,13 +43,18 @@ func open_book() -> void:
 	if AudioManager:
 		AudioManager.play_sfx("pop")
 	_refresh()
+	CozyUI.animate_modal_open(_modal_panel, _backdrop)
 
 
 func close_book() -> void:
-	visible = false
+	if not visible:
+		return
 	if AudioManager:
 		AudioManager.play_sfx("pop")
-	closed.emit()
+	CozyUI.animate_modal_close(_modal_panel, _backdrop, func() -> void:
+		visible = false
+		closed.emit()
+	)
 
 
 func _refresh() -> void:
@@ -165,23 +172,19 @@ func _refresh() -> void:
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.06, 0.08, 0.16, 0.74)
-	add_child(bg)
+	_backdrop = ColorRect.new()
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.color = Color(0.06, 0.08, 0.16, 0.74)
+	add_child(_backdrop)
 
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -470
-	panel.offset_right = 470
-	panel.offset_top = -305
-	panel.offset_bottom = 305
-	CozyUI.style_modal_card(panel, Color("#A78BFA"))
-	bg.add_child(panel)
+	_modal_panel = PanelContainer.new()
+	CozyUI.configure_responsive_modal(_modal_panel, 0.82, 0.84)
+	CozyUI.style_modal_card(_modal_panel, Color("#A78BFA"))
+	_backdrop.add_child(_modal_panel)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
-	panel.add_child(v)
+	_modal_panel.add_child(v)
 
 	var hdr := HBoxContainer.new()
 	hdr.add_theme_constant_override("separation", 10)

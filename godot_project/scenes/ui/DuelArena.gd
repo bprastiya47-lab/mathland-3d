@@ -16,6 +16,8 @@ const CozyUI = preload("res://scripts/ui/CozyUI.gd")
 var _si0: Node3D
 var _opponent_root: Node3D
 var _dialogue: CanvasLayer
+var _hud: CanvasLayer
+var _prev_harmony: int = 0
 
 var _opponent_lbl: Label
 var _phase_lbl: Label
@@ -45,6 +47,12 @@ func _ready() -> void:
 
 	if DayNightCycle:
 		DayNightCycle.register_scene_environment(sun_light, world_env)
+
+	if camera:
+		var target_pos: Vector3 = camera.position
+		camera.position = target_pos + Vector3(0.0, 1.4, 2.2)
+		var cam_tw := create_tween()
+		cam_tw.tween_property(camera, "position", target_pos, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	var duel_id: String = "si1_rival"
 	if GameManager and not GameManager.active_duel_id.is_empty():
@@ -188,9 +196,10 @@ func _setup_opponent_visual(duel_id: String, accent: Color) -> void:
 
 
 func _build_duel_hud() -> void:
-	var hud := CanvasLayer.new()
-	hud.layer = 20
-	add_child(hud)
+	_hud = CanvasLayer.new()
+	_hud.layer = 20
+	add_child(_hud)
+	var hud := _hud
 
 	# Top Bar: Back + Opponent Name + Harmony Bar + Streak
 	var top := PanelContainer.new()
@@ -264,7 +273,8 @@ func _build_duel_hud() -> void:
 	_harmony_bar.value = 0.0
 	_harmony_bar.show_percentage = false
 	_harmony_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_harmony_bar.custom_minimum_size = Vector2(0, 20)
+	_harmony_bar.custom_minimum_size = Vector2(0, 22)
+	CozyUI.style_progress_bar(_harmony_bar, Color("#22C55E"), Color("#E2E8F0"))
 	row2.add_child(_harmony_bar)
 
 	_harmony_pct_lbl = Label.new()
@@ -336,6 +346,8 @@ func _build_duel_hud() -> void:
 			var h := GameManager.request_duel_hint()
 			if not h.is_empty():
 				_feedback_lbl.text = "Petunjuk Si 0: %s" % h
+			if _si0 and _si0.has_method("trigger_thinking_tilt"):
+				_si0.call("trigger_thinking_tilt")
 	)
 	actions.add_child(hint_btn)
 
@@ -411,6 +423,8 @@ func _on_crystal_burst_pressed() -> void:
 	if _duel_finished or GameManager == null:
 		return
 	var resp: Dictionary = GameManager.trigger_duel_crystal_burst()
+	if bool(resp.get("ok", false)) and _hud:
+		CozyUI.spawn_floating_popup(_hud, "LEDAKAN KRISTAL!", Color("#FACC15"), "crystal", Vector2(0.5, 0.28))
 	_handle_duel_response(resp)
 
 
@@ -418,8 +432,11 @@ func _handle_duel_response(resp: Dictionary) -> void:
 	if not bool(resp.get("ok", false)):
 		return
 	var out: Dictionary = resp.get("outcome", {})
+	var new_harmony: int = int(out.get("harmony_percent", 0))
+	var delta_h: int = new_harmony - _prev_harmony
+	_prev_harmony = new_harmony
 	_update_bars(
-		int(out.get("harmony_percent", 0)),
+		new_harmony,
 		int(out.get("current_phase", 1)),
 		int(out.get("total_phases", 1)),
 		int(out.get("streak", 0)),
@@ -430,8 +447,22 @@ func _handle_duel_response(resp: Dictionary) -> void:
 	if hint is String and not hint.is_empty():
 		_feedback_lbl.text += "\nPetunjuk: %s" % hint
 
-	if bool(out.get("is_correct", false)) and _si0:
-		_si0.trigger_360_jump()
+	if bool(out.get("is_correct", false)):
+		if _si0:
+			_si0.trigger_360_jump()
+		if _opponent_root:
+			var o_tw := create_tween()
+			o_tw.tween_property(_opponent_root, "scale", Vector3(1.18, 0.86, 1.18), 0.12)
+			o_tw.tween_property(_opponent_root, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_ELASTIC)
+		if delta_h > 0 and _hud:
+			CozyUI.spawn_floating_popup(_hud, "+%d%% Harmoni!" % delta_h, Color("#22C55E"), "crystal", Vector2(0.5, 0.34))
+	else:
+		if _si0 and _si0.has_method("trigger_thinking_tilt"):
+			_si0.call("trigger_thinking_tilt")
+		var w_tw := create_tween()
+		w_tw.tween_property(_choices_hbox, "position:x", _choices_hbox.position.x + 8.0, 0.06)
+		w_tw.tween_property(_choices_hbox, "position:x", _choices_hbox.position.x - 8.0, 0.06)
+		w_tw.tween_property(_choices_hbox, "position:x", 0.0, 0.06)
 
 	if bool(out.get("victory", false)):
 		_duel_finished = true
@@ -454,7 +485,8 @@ func _on_post_duel_dialogue_finished(key: String) -> void:
 
 
 func _update_bars(harmony: int, phase: int, total_phases: int, streak: int, burst_ready: bool) -> void:
-	_harmony_bar.value = float(harmony)
+	var b_tw := create_tween()
+	b_tw.tween_property(_harmony_bar, "value", float(harmony), 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_harmony_pct_lbl.text = "%d%%" % harmony
 	_phase_lbl.text = "Fase %d/%d" % [phase, total_phases]
 	_streak_lbl.text = "Streak: %d/3" % mini(streak, 3)

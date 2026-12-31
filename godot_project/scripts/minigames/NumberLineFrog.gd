@@ -2,6 +2,8 @@ extends "res://scripts/minigames/MiniGameBase.gd"
 ## District 1: Number Line Frog (Lompat Katak)
 ## Wooden toy frog leaps along a 3D lily-pad number line (0-20 / 0-100 / 0-1000).
 
+const CozyProps = preload("res://scripts/world/CozyProps3D.gd")
+
 var _frog: Node3D
 var _pads_root: Node3D
 var _hop_banner: Label3D
@@ -14,11 +16,7 @@ func _configure_game() -> void:
 
 
 func _build_stage() -> void:
-	var pond := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(30.0, 22.0)
-	pond.mesh = pm
-	pond.material_override = matte_mat(Color("#38BDF8"), 0.28)
+	var pond := CozyProps.build_stylized_ocean(40.0, 24)
 	pond.position = Vector3(0.0, -0.2, 0.0)
 	add_child(pond)
 

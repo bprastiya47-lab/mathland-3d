@@ -21,6 +21,7 @@ var _is_full_mode: bool = false
 var _pending_moral_choice: bool = false
 var _pending_duel_id: String = ""
 
+var _panel: PanelContainer
 var _speaker_lbl: Label
 var _body_lbl: Label
 var _mode_btn: Button
@@ -62,13 +63,18 @@ func play_dialogue(
 	if AudioManager:
 		AudioManager.play_sfx("pop")
 	_render_current_line()
+	CozyUI.animate_modal_open(_panel)
 
 
 func close_dialogue() -> void:
-	visible = false
+	if not visible:
+		return
 	var finished_key := _dialogue_key
 	_dialogue_key = ""
-	dialogue_finished.emit(finished_key)
+	CozyUI.animate_modal_close(_panel, null, func() -> void:
+		visible = false
+		dialogue_finished.emit(finished_key)
+	)
 
 
 func _render_current_line() -> void:
@@ -120,18 +126,21 @@ func _on_moral_picked(choice_slug: String) -> void:
 
 
 func _build_ui() -> void:
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	panel.offset_left = 36
-	panel.offset_right = -36
-	panel.offset_top = -238
-	panel.offset_bottom = -20
-	CozyUI.style_modal_card(panel, Color("#7C3AED"))
-	add_child(panel)
+	_panel = PanelContainer.new()
+	_panel.anchor_left = 0.04
+	_panel.anchor_right = 0.96
+	_panel.anchor_top = 1.0
+	_panel.anchor_bottom = 1.0
+	_panel.offset_left = 0
+	_panel.offset_right = 0
+	_panel.offset_top = -238
+	_panel.offset_bottom = -18
+	CozyUI.style_modal_card(_panel, Color("#7C3AED"))
+	add_child(_panel)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
-	panel.add_child(v)
+	_panel.add_child(v)
 
 	# Header: Speaker Badge + Mode Toggle + TTS + Skip
 	var hdr := HBoxContainer.new()

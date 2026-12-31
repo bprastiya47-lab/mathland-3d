@@ -61,6 +61,17 @@ func _ready() -> void:
 		_on_currency_changed(GameManager.get_stars(), GameManager.get_coins())
 
 
+func _exit_tree() -> void:
+	if DayNightCycle:
+		if DayNightCycle.clock_updated.is_connected(_on_clock_updated):
+			DayNightCycle.clock_updated.disconnect(_on_clock_updated)
+		if DayNightCycle.phase_changed.is_connected(_on_phase_changed):
+			DayNightCycle.phase_changed.disconnect(_on_phase_changed)
+	if GameManager:
+		if GameManager.currency_changed.is_connected(_on_currency_changed):
+			GameManager.currency_changed.disconnect(_on_currency_changed)
+
+
 func _process(delta: float) -> void:
 	_elapsed += delta
 

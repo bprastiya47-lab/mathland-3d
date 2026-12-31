@@ -60,9 +60,12 @@ var _current_phase_slug: String = ""
 var _current_district_slug: String = ""
 var _procedural_sfx_cache: Dictionary = {}
 var _bgm_tween: Tween = null
+var _web_audio_unlocked: bool = false
+var _pending_bgm_phase: String = ""
 
 
 func _ready() -> void:
+	_web_audio_unlocked = not OS.has_feature("web")
 	_bgm_player_a = AudioStreamPlayer.new()
 	_bgm_player_a.name = "BGMPlayerA"
 	add_child(_bgm_player_a)
@@ -86,6 +89,18 @@ func _ready() -> void:
 	if DayNightCycle:
 		DayNightCycle.phase_changed.connect(_on_day_night_phase_changed)
 		set_time_phase_bgm(DayNightCycle.get_phase_slug())
+
+
+func _input(event: InputEvent) -> void:
+	if _web_audio_unlocked:
+		return
+	if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed) or (event is InputEventKey and event.pressed):
+		_web_audio_unlocked = true
+		if not _pending_bgm_phase.is_empty():
+			var slug := _pending_bgm_phase
+			_pending_bgm_phase = ""
+			_current_phase_slug = ""
+			set_time_phase_bgm(slug)
 
 
 func set_bgm_enabled(enabled: bool) -> void:
@@ -117,6 +132,9 @@ func set_volumes(new_bgm_volume: float, new_sfx_volume: float) -> void:
 
 ## Crossfades the primary BGM bed to match the time of day (`morning`, `day`, `golden_hour`, `night`).
 func set_time_phase_bgm(phase_slug: String) -> void:
+	if not _web_audio_unlocked:
+		_pending_bgm_phase = phase_slug
+		return
 	if phase_slug == _current_phase_slug:
 		return
 	_current_phase_slug = phase_slug
@@ -177,7 +195,7 @@ func set_district_layer(district_slug: String) -> void:
 
 ## Plays a child-friendly sound effect (`pop`, `boing`, `chime`, `coin`, `sparkle`, `plop`, `hmm`, `fanfare`).
 func play_sfx(cue_name: String, pitch_jitter: float = 0.04) -> void:
-	if not sfx_enabled or sfx_volume <= 0.001:
+	if not _web_audio_unlocked or not sfx_enabled or sfx_volume <= 0.001:
 		return
 
 	var stream: AudioStream = null
@@ -198,11 +216,17 @@ func play_sfx(cue_name: String, pitch_jitter: float = 0.04) -> void:
 	player.play()
 
 
-## Speaks Indonesian question prompts via Godot 4 TTS (graceful no-op if unavailable).
+## Speaks Indonesian question prompts via Godot 4 TTS (with Web Speech API fallback on HTML5/WASM).
 func speak_text(text: String) -> void:
 	if text.is_empty():
 		return
 	play_sfx("pop", 0.02)
+	if OS.has_feature("web"):
+		var clean_js := text.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ").replace("\r", "")
+		JavaScriptBridge.eval(
+			"(function(){try{if(typeof window!=='undefined'&&'speechSynthesis' in window){window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance('%s');u.lang='id-ID';u.rate=0.95;window.speechSynthesis.speak(u);}}catch(e){}})();" % clean_js
+		)
+		return
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
 		return
 	var voices: PackedStringArray = DisplayServer.tts_get_voices_for_language("id")

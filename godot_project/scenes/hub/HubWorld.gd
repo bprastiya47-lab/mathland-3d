@@ -167,6 +167,25 @@ func _ready() -> void:
 	_update_time_btn()
 
 
+func _exit_tree() -> void:
+	if DayNightCycle:
+		if DayNightCycle.phase_changed.is_connected(_on_phase_changed):
+			DayNightCycle.phase_changed.disconnect(_on_phase_changed)
+		if DayNightCycle.clock_updated.is_connected(_on_clock_updated):
+			DayNightCycle.clock_updated.disconnect(_on_clock_updated)
+	if GameManager:
+		if GameManager.currency_changed.is_connected(_on_currency_changed):
+			GameManager.currency_changed.disconnect(_on_currency_changed)
+		if GameManager.grade_changed.is_connected(_on_grade_changed):
+			GameManager.grade_changed.disconnect(_on_grade_changed)
+		if GameManager.loadout_changed.is_connected(_apply_3d_district_decorations):
+			GameManager.loadout_changed.disconnect(_apply_3d_district_decorations)
+		if GameManager.story_state_updated.is_connected(_sync_story_visuals):
+			GameManager.story_state_updated.disconnect(_sync_story_visuals)
+		if GameManager.toast_requested.is_connected(_show_toast):
+			GameManager.toast_requested.disconnect(_show_toast)
+
+
 func _trigger_prologue() -> void:
 	if _dialogue_overlay and is_instance_valid(_dialogue_overlay):
 		_dialogue_overlay.call("play_dialogue", "prologue_intro")

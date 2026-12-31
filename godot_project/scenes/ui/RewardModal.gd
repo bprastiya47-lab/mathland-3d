@@ -10,6 +10,8 @@ signal return_to_hub_requested
 
 const CozyUI = preload("res://scripts/ui/CozyUI.gd")
 
+var _backdrop: ColorRect
+var _modal_panel: PanelContainer
 var _stars_row: HBoxContainer
 var _headline_lbl: Label
 var _coins_detail_lbl: Label
@@ -37,10 +39,17 @@ func show_reward(report: Dictionary) -> void:
 		child.queue_free()
 	for i in range(3):
 		var star_rect := TextureRect.new()
-		star_rect.texture = CozyUI.get_icon("star" if i < stars else "star_empty", 52)
-		star_rect.custom_minimum_size = Vector2(52, 52)
+		star_rect.texture = CozyUI.get_icon("star" if i < stars else "star_empty", 56)
+		star_rect.custom_minimum_size = Vector2(56, 56)
 		star_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star_rect.pivot_offset = Vector2(28, 28)
+		star_rect.scale = Vector2(0.2, 0.2) if i < stars else Vector2(0.9, 0.9)
 		_stars_row.add_child(star_rect)
+		if i < stars:
+			var stw := create_tween()
+			stw.tween_interval(0.10 + float(i) * 0.14)
+			stw.tween_property(star_rect, "scale", Vector2(1.18, 1.18), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			stw.tween_property(star_rect, "scale", Vector2.ONE, 0.12)
 
 	if stars == 3:
 		_headline_lbl.text = "Luar Biasa! 3 Bintang Sempurna!"
@@ -63,33 +72,34 @@ func show_reward(report: Dictionary) -> void:
 		_badges_lbl.text = "Lencana Baru Terbuka: %s" % ", ".join(PackedStringArray(new_badges))
 
 	visible = true
+	CozyUI.animate_modal_open(_modal_panel, _backdrop)
 	if AudioManager:
 		AudioManager.play_sfx("fanfare")
 
 
 func hide_reward() -> void:
-	visible = false
+	if not visible:
+		return
+	CozyUI.animate_modal_close(_modal_panel, _backdrop, func() -> void:
+		visible = false
+	)
 
 
 func _build_ui() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.06, 0.08, 0.18, 0.78)
-	add_child(backdrop)
+	_backdrop = ColorRect.new()
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.color = Color(0.06, 0.08, 0.18, 0.78)
+	add_child(_backdrop)
 
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -320
-	panel.offset_right = 320
-	panel.offset_top = -230
-	panel.offset_bottom = 230
-	CozyUI.style_modal_card(panel, Color("#FACC15"))
-	backdrop.add_child(panel)
+	_modal_panel = PanelContainer.new()
+	CozyUI.configure_responsive_modal(_modal_panel, 0.56, 0.66)
+	CozyUI.style_modal_card(_modal_panel, Color("#FACC15"))
+	_backdrop.add_child(_modal_panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	vbox.add_theme_constant_override("separation", 14)
-	panel.add_child(vbox)
+	_modal_panel.add_child(vbox)
 
 	_stars_row = HBoxContainer.new()
 	_stars_row.alignment = BoxContainer.ALIGNMENT_CENTER

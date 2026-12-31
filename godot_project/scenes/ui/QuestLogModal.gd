@@ -7,6 +7,8 @@ signal closed
 const CozyUI = preload("res://scripts/ui/CozyUI.gd")
 
 var _active_tab: String = "main"
+var _backdrop: ColorRect
+var _modal_panel: PanelContainer
 var _main_tab_btn: Button
 var _side_tab_btn: Button
 var _feedback_lbl: Label
@@ -25,13 +27,18 @@ func open_quests(tab: String = "main") -> void:
 	if AudioManager:
 		AudioManager.play_sfx("pop")
 	_refresh()
+	CozyUI.animate_modal_open(_modal_panel, _backdrop)
 
 
 func close_quests() -> void:
-	visible = false
+	if not visible:
+		return
 	if AudioManager:
 		AudioManager.play_sfx("pop")
-	closed.emit()
+	CozyUI.animate_modal_close(_modal_panel, _backdrop, func() -> void:
+		visible = false
+		closed.emit()
+	)
 
 
 func _refresh() -> void:
@@ -108,7 +115,8 @@ func _refresh() -> void:
 		bar.max_value = float(target)
 		bar.value = float(progress)
 		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(0, 10)
+		bar.custom_minimum_size = Vector2(0, 12)
+		CozyUI.style_progress_bar(bar, Color("#22C55E") if status == "completed" else Color("#38BDF8"))
 		info.add_child(bar)
 
 		var btn := Button.new()
@@ -124,6 +132,7 @@ func _refresh() -> void:
 				var res := GameManager.claim_quest_reward(q_id)
 				if bool(res.get("ok", false)):
 					_feedback_lbl.text = "Hore! Hadiah Quest +%d Koin berhasil diklaim!" % reward
+					CozyUI.spawn_floating_popup(self, "+%d Koin!" % reward, Color("#F59E0B"), "coin", Vector2(0.5, 0.28))
 				_refresh()
 			)
 		elif status == "active":
@@ -138,23 +147,19 @@ func _refresh() -> void:
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.06, 0.08, 0.16, 0.72)
-	add_child(bg)
+	_backdrop = ColorRect.new()
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.color = Color(0.06, 0.08, 0.16, 0.72)
+	add_child(_backdrop)
 
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -450
-	panel.offset_right = 450
-	panel.offset_top = -290
-	panel.offset_bottom = 290
-	CozyUI.style_modal_card(panel, Color("#4ADE80"))
-	bg.add_child(panel)
+	_modal_panel = PanelContainer.new()
+	CozyUI.configure_responsive_modal(_modal_panel, 0.80, 0.82)
+	CozyUI.style_modal_card(_modal_panel, Color("#4ADE80"))
+	_backdrop.add_child(_modal_panel)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
-	panel.add_child(v)
+	_modal_panel.add_child(v)
 
 	var hdr := HBoxContainer.new()
 	hdr.add_theme_constant_override("separation", 10)

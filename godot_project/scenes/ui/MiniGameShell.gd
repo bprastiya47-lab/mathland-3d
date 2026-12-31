@@ -54,6 +54,20 @@ func _ready() -> void:
 		_on_currency_changed(GameManager.get_stars(), GameManager.get_coins())
 
 
+func _exit_tree() -> void:
+	if GameManager:
+		if GameManager.currency_changed.is_connected(_on_currency_changed):
+			GameManager.currency_changed.disconnect(_on_currency_changed)
+		if GameManager.question_presented.is_connected(display_question):
+			GameManager.question_presented.disconnect(display_question)
+		if GameManager.answer_evaluated.is_connected(_on_answer_evaluated):
+			GameManager.answer_evaluated.disconnect(_on_answer_evaluated)
+		if GameManager.hint_shown.is_connected(show_si0_message):
+			GameManager.hint_shown.disconnect(show_si0_message)
+		if GameManager.session_completed.is_connected(_on_session_completed):
+			GameManager.session_completed.disconnect(_on_session_completed)
+
+
 func set_inputs_locked(locked: bool) -> void:
 	_inputs_locked = locked
 	for child in _choices_hbox.get_children():
@@ -144,6 +158,9 @@ func _on_answer_evaluated(result: Dictionary) -> void:
 	if is_correct:
 		_solved_count += 1
 		_update_progress_dots(_solved_count, _total_questions)
+		var earned: int = int(result.get("coins_earned_this_answer", 10))
+		if earned > 0:
+			CozyUI.spawn_floating_popup(self, "+%d Koin!" % earned, Color("#F59E0B"), "coin", Vector2(0.5, 0.30))
 		if not msg.is_empty():
 			show_si0_message(msg)
 	else:
@@ -355,7 +372,8 @@ func _build_ui() -> void:
 
 	_direct_input = LineEdit.new()
 	_direct_input.placeholder_text = "Atau ketik jawaban (Kelas 3)..."
-	_direct_input.custom_minimum_size = Vector2(230, 38)
+	_direct_input.custom_minimum_size = Vector2(240, 42)
+	CozyUI.style_line_edit(_direct_input)
 	_direct_input.text_submitted.connect(func(_t: String) -> void:
 		_on_direct_submit()
 	)

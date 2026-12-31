@@ -2,6 +2,8 @@ extends "res://scripts/minigames/MiniGameBase.gd"
 ## District 1: Fair Share Penguins (Pembagian Adil)
 ## Distribute wooden fish evenly among penguins for concrete visual division.
 
+const CozyProps = preload("res://scripts/world/CozyProps3D.gd")
+
 var _penguins_root: Node3D
 var _fish_board: Label3D
 
@@ -12,11 +14,7 @@ func _configure_game() -> void:
 
 
 func _build_stage() -> void:
-	var water := MeshInstance3D.new()
-	var wm := PlaneMesh.new()
-	wm.size = Vector2(30.0, 22.0)
-	water.mesh = wm
-	water.material_override = matte_mat(Color("#38BDF8"), 0.25)
+	var water := CozyProps.build_stylized_ocean(40.0, 24)
 	water.position = Vector3(0.0, -0.2, 0.0)
 	add_child(water)
 

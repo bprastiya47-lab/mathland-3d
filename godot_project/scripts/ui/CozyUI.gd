@@ -1,10 +1,11 @@
 class_name CozyUI
 extends RefCounted
-## Cozy Matte Clay / Frosted Pill UI Theme & Inline SVG Icon Factory for MathLand 3D.
+## Cozy Matte Clay / Frosted Pill UI Theme, Animations, & Inline SVG Icon Factory for MathLand 3D.
 ##
 ## Eliminates every Unicode emoji tofu box (`[ ]`) in WebAssembly builds by rasterizing
 ## crisp vector SVG icons via Godot's built-in ThorVG (`Image.load_svg_from_string`),
-## and provides reusable rounded `StyleBoxFlat` pills + tactile hover/press animations.
+## and provides reusable rounded `StyleBoxFlat` pills, responsive modal wrappers,
+## smooth open/close tweens, floating popups, and tactile hover/press animations.
 
 static var _icon_cache: Dictionary = {}
 
@@ -98,32 +99,32 @@ static func style_button(
 			border_col = Color("#F59E0B")
 			font_col = Color("#451A03")
 		"accent":
-			normal_bg = Color(accent_color.r, accent_color.g, accent_color.b, 0.90)
+			normal_bg = Color(accent_color.r, accent_color.g, accent_color.b, 0.92)
 			hover_bg = accent_color.lightened(0.14)
 			press_bg = accent_color.darkened(0.12)
 			border_col = Color("#FFFBEB")
 			font_col = Color("#0F172A")
 		_: # "frosted"
-			normal_bg = Color(0.09, 0.11, 0.20, 0.74)
-			hover_bg = Color(0.14, 0.17, 0.30, 0.86)
-			press_bg = Color(0.07, 0.08, 0.16, 0.92)
-			border_col = Color(1.0, 1.0, 1.0, 0.22)
+			normal_bg = Color(0.09, 0.11, 0.20, 0.76)
+			hover_bg = Color(0.14, 0.17, 0.30, 0.88)
+			press_bg = Color(0.07, 0.08, 0.16, 0.94)
+			border_col = Color(1.0, 1.0, 1.0, 0.24)
 			font_col = Color("#F8FAFC")
 
 	var rad: int = 20 if variant == "primary" else 16
-	var px: int = 22 if variant == "primary" else 14
-	var py: int = 11 if variant == "primary" else 8
+	var px: int = 20 if variant == "primary" else 14
+	var py: int = 10 if variant == "primary" else 8
 
 	btn.add_theme_stylebox_override("normal", make_pill_style(normal_bg, border_col, rad, px, py, 2, 6))
 	btn.add_theme_stylebox_override("hover", make_pill_style(hover_bg, border_col.lightened(0.15), rad, px, py, 2, 8))
 	btn.add_theme_stylebox_override("pressed", make_pill_style(press_bg, border_col, rad, px, py, 2, 2))
 	btn.add_theme_stylebox_override("focus", make_pill_style(hover_bg, Color("#FDE047"), rad, px, py, 2, 6))
-	btn.add_theme_stylebox_override("disabled", make_pill_style(Color(0.25, 0.28, 0.36, 0.55), Color(1, 1, 1, 0.12), rad, px, py, 1, 2))
+	btn.add_theme_stylebox_override("disabled", make_pill_style(Color(0.25, 0.28, 0.36, 0.55), Color(1, 1, 1, 0.14), rad, px, py, 1, 2))
 
 	btn.add_theme_color_override("font_color", font_col)
 	btn.add_theme_color_override("font_hover_color", font_col)
 	btn.add_theme_color_override("font_pressed_color", font_col)
-	btn.add_theme_color_override("font_disabled_color", Color(0.8, 0.84, 0.9, 0.65))
+	btn.add_theme_color_override("font_disabled_color", Color(0.84, 0.87, 0.92, 0.72))
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 	if not icon_name.is_empty():
@@ -138,7 +139,7 @@ static func make_stat_pill(icon_name: String, initial_text: String, text_color: 
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override(
 		"panel",
-		make_pill_style(Color(0.09, 0.11, 0.20, 0.76), Color(1.0, 1.0, 1.0, 0.22), 18, 12, 7, 2, 5)
+		make_pill_style(Color(0.09, 0.11, 0.20, 0.78), Color(1.0, 1.0, 1.0, 0.22), 18, 12, 7, 2, 5)
 	)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -153,7 +154,7 @@ static func make_stat_pill(icon_name: String, initial_text: String, text_color: 
 
 	var lbl := Label.new()
 	lbl.text = initial_text
-	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.add_theme_font_size_override("font_size", 15)
 	lbl.add_theme_color_override("font_color", text_color)
 	row.add_child(lbl)
 
@@ -165,6 +166,153 @@ static func style_modal_card(panel: PanelContainer, border_color: Color = Color(
 	var s := make_pill_style(Color("#FFFBEB"), border_color, 22, 20, 18, 3, 14)
 	s.shadow_color = Color(0.04, 0.05, 0.14, 0.42)
 	panel.add_theme_stylebox_override("panel", s)
+
+
+## Anchors a centered modal panel responsively (fits both 16:9 desktop and narrower viewports).
+static func configure_responsive_modal(
+	panel: PanelContainer,
+	width_ratio: float = 0.80,
+	height_ratio: float = 0.82
+) -> void:
+	var half_w: float = clampf(width_ratio * 0.5, 0.24, 0.47)
+	var half_h: float = clampf(height_ratio * 0.5, 0.24, 0.47)
+	panel.anchor_left = 0.5 - half_w
+	panel.anchor_right = 0.5 + half_w
+	panel.anchor_top = 0.5 - half_h
+	panel.anchor_bottom = 0.5 + half_h
+	panel.offset_left = 0.0
+	panel.offset_right = 0.0
+	panel.offset_top = 0.0
+	panel.offset_bottom = 0.0
+
+
+## Styles a ProgressBar with rounded matte clay track and vibrant fill.
+static func style_progress_bar(
+	bar: ProgressBar,
+	fill_color: Color = Color("#22C55E"),
+	bg_color: Color = Color("#E2E8F0")
+) -> void:
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = bg_color
+	bg.set_corner_radius_all(10)
+	bg.border_color = Color("#CBD5E1")
+	bg.set_border_width_all(1)
+
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = fill_color
+	fill.set_corner_radius_all(10)
+
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+
+
+## Styles a LineEdit for Grade 3 direct answer input.
+static func style_line_edit(le: LineEdit) -> void:
+	le.add_theme_stylebox_override(
+		"normal",
+		make_pill_style(Color("#FFFBEB"), Color("#CBD5E1"), 14, 14, 6, 2, 3)
+	)
+	le.add_theme_stylebox_override(
+		"focus",
+		make_pill_style(Color("#FFFFFF"), Color("#38BDF8"), 14, 14, 6, 2, 5)
+	)
+	le.add_theme_color_override("font_color", Color("#0F172A"))
+	le.add_theme_color_override("font_placeholder_color", Color("#64748B"))
+	le.add_theme_font_size_override("font_size", 16)
+
+
+## Smooth scale + fade modal open tween.
+static func animate_modal_open(panel: Control, backdrop: Control = null) -> void:
+	if panel == null:
+		return
+	panel.pivot_offset = panel.size * 0.5
+	panel.scale = Vector2(0.93, 0.93)
+	panel.modulate.a = 0.0
+	var tw := panel.create_tween().set_parallel(true)
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(panel, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if backdrop:
+		backdrop.modulate.a = 0.0
+		tw.tween_property(backdrop, "modulate:a", 1.0, 0.18)
+
+
+## Smooth scale + fade modal close tween; invokes `on_done` once hidden.
+static func animate_modal_close(
+	panel: Control,
+	backdrop: Control = null,
+	on_done: Callable = Callable()
+) -> void:
+	if panel == null:
+		if on_done.is_valid():
+			on_done.call()
+		return
+	panel.pivot_offset = panel.size * 0.5
+	var tw := panel.create_tween().set_parallel(true)
+	tw.tween_property(panel, "scale", Vector2(0.94, 0.94), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.14)
+	if backdrop:
+		tw.tween_property(backdrop, "modulate:a", 0.0, 0.14)
+	tw.chain().tween_callback(func() -> void:
+		panel.scale = Vector2.ONE
+		panel.modulate.a = 1.0
+		if backdrop:
+			backdrop.modulate.a = 1.0
+		if on_done.is_valid():
+			on_done.call()
+	)
+
+
+## Spawns a celebratory floating pill popup (e.g., `+10 Koin!` or `+25% Harmoni!`) that rises & fades.
+static func spawn_floating_popup(
+	host: Node,
+	text: String,
+	accent_color: Color = Color("#F59E0B"),
+	icon_name: String = "coin",
+	anchor_ratio: Vector2 = Vector2(0.5, 0.34)
+) -> void:
+	if host == null or text.is_empty():
+		return
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_theme_stylebox_override(
+		"panel",
+		make_pill_style(Color(0.09, 0.11, 0.20, 0.88), accent_color, 20, 16, 8, 2, 8)
+	)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pill.add_child(row)
+
+	if not icon_name.is_empty():
+		var ic := TextureRect.new()
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.texture = get_icon(icon_name, 22)
+		ic.custom_minimum_size = Vector2(22, 22)
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(ic)
+
+	var lbl := Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.text = text
+	lbl.add_theme_font_size_override("font_size", 18)
+	lbl.add_theme_color_override("font_color", Color("#FFFBEB"))
+	row.add_child(lbl)
+
+	host.add_child(pill)
+	var vp_size := host.get_viewport().get_visible_rect().size if host.get_viewport() else Vector2(1280, 720)
+	var start_pos := Vector2(vp_size.x * anchor_ratio.x - 90.0, vp_size.y * anchor_ratio.y)
+	pill.position = start_pos
+	pill.scale = Vector2(0.72, 0.72)
+	pill.modulate.a = 0.0
+
+	var tw := pill.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(pill, "scale", Vector2(1.06, 1.06), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(pill, "modulate:a", 1.0, 0.14)
+	tw.tween_property(pill, "position:y", start_pos.y - 54.0, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_property(pill, "modulate:a", 0.0, 0.28)
+	tw.chain().tween_callback(pill.queue_free)
 
 
 ## Adds gentle tactile scale bounce (`1.04` hover / `0.96` press) to any Button.
