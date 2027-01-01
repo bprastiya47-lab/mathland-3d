@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ATMOSPHERE_PRESETS } from '../../systems/dayNight';
 import { HoldParentButton } from '../ui/HoldParentButton';
+import { FullscreenButton } from '../ui/FullscreenButton';
 import { useGameStore } from '../../store/useGameStore';
 
 export function SettingsModal() {
@@ -196,6 +197,9 @@ export function SettingsModal() {
                 </span>
               </button>
             </div>
+
+            {/* Layar Penuh */}
+            <FullscreenButton variant="card" />
 
             {/* Audio BGM & SFX */}
             <div className="grid grid-cols-2 gap-2.5">

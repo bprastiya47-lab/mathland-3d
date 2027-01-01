@@ -1,4 +1,12 @@
 *.ts  linguist-detectable=false
 *.tsx linguist-detectable=false
 *.js  linguist-detectable=false
+*.mjs linguist-detectable=false
+*.cjs linguist-detectable=false
 *.gd  linguist-detectable=false
+*.ps1 linguist-detectable=false
+*.html linguist-detectable=false
+*.css linguist-detectable=false
+web_build/** linguist-generated=true linguist-vendored=true
+web/src/wasm/** linguist-generated=true
+godot_project/** linguist-detectable=false

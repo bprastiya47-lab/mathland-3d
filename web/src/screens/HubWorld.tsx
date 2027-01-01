@@ -22,6 +22,7 @@ import { NpcCharacter3D } from '../components/three/NpcCharacters3D';
 import { WorldScenery } from '../components/three/WorldScenery';
 import { SurfaceDetail } from '../components/three/SurfaceDetail';
 import { TouchControls } from '../components/ui/TouchControls';
+import { FullscreenButton } from '../components/ui/FullscreenButton';
 import { MapDebugOverlay, useIsMapDebug } from '../components/three/MapDebugOverlay';
 import {
   BarnLumbung3D,
@@ -984,6 +985,8 @@ export function HubWorld() {
             <Settings className="w-4 h-4 text-violet-300 shrink-0" />
             <span>Pengaturan</span>
           </button>
+
+          <FullscreenButton variant="pill" compact />
         </div>
       </div>
 

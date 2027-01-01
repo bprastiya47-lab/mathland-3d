@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Lightbulb, Map } from 'lucide-react';
 import { ZeroFace } from '../components/ui/Splash';
+import { FullscreenButton } from '../components/ui/FullscreenButton';
 import { MiniGameArena } from '../components/minigames/MiniGameArena';
 import { RewardModal } from '../components/modals/RewardModal';
 import { audioEngine } from '../systems/audio';
@@ -59,7 +60,10 @@ export function MiniGameScreen() {
             {Array.from({ length: question.total_questions }, (_, i) => <i key={i} className={i < solvedCount ? 'done' : i === solvedCount ? 'now' : ''} />)}
           </div>
         </div>
-        <button type="button" className="mg-hint" onClick={() => hint()} disabled={isTransitioning || over}><Lightbulb size={20} /> Petunjuk</button>
+        <div className="mg-actions">
+          <button type="button" className="mg-hint" onClick={() => hint()} disabled={isTransitioning || over}><Lightbulb size={20} /> Petunjuk</button>
+          <FullscreenButton variant="minigame" />
+        </div>
       </header>
       <MiniGameArena key={run} question={question} locked={over || isTransitioning || Boolean(sessionReward)} onAnswer={answer} />
       {si0Message && <div className="mg-si0" key={si0Message}><ZeroFace size={40} /><p>{si0Message}</p></div>}
@@ -82,6 +86,9 @@ const CSS = `
 .mg-screen{position:relative;width:100%;height:100%;overflow:hidden;font-weight:800}
 .mg-screen header{position:absolute;inset:10px 10px auto;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mg-screen header button,.mg-over button{display:inline-flex;align-items:center;gap:6px;min-height:48px;border:0;border-radius:24px;padding:0 18px;font-family:var(--font-display);font-size:16px;font-weight:700;background:#fde68a;color:#451a03;box-shadow:0 5px 0 #b45309;cursor:pointer}
+.mg-actions{display:flex;align-items:center;gap:6px}
+.mg-screen header button.mg-fs{padding:0 12px;min-width:48px;justify-content:center}
+@media (max-width:440px){.mg-screen header{gap:4px}.mg-screen header button{padding:0 11px;font-size:14px}.mg-status{padding:5px 10px}}
 .mg-screen header button:active{transform:translateY(4px);box-shadow:0 1px 0 #b45309}
 .mg-status{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fffdf5;border-radius:18px;padding:6px 14px;box-shadow:0 5px 0 #0002}
 .mg-status>div{display:flex;gap:5px}.mg-progress i{width:14px;height:8px;border-radius:9px;background:#e2e8f0}

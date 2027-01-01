@@ -8,6 +8,7 @@ import { Si0Mascot3D } from '../components/three/Si0Mascot3D';
 import { NpcVisualModel } from '../components/three/NpcCharacters3D';
 import { IslandMound } from '../components/three/CozyProps';
 import { QuestionVisual } from '../components/ui/QuestionVisual';
+import { FullscreenButton } from '../components/ui/FullscreenButton';
 import { audioEngine } from '../systems/audio';
 import { useGameStore } from '../store/useGameStore';
 import type { NpcId } from '../types/game';
@@ -313,6 +314,7 @@ export function DuelArena() {
                 <Flame className="w-4 h-4 text-orange-500" />
                 Streak {Math.min(activeDuel.streak, 3)}/3
               </span>
+              <FullscreenButton variant="duel" />
             </div>
           </div>
 

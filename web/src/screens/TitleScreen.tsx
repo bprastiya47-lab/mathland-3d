@@ -31,6 +31,7 @@ import { createRoundedBoxGeometry } from '../components/three/proceduralShapes';
 import { getWoodGrainBumpMap } from '../components/three/proceduralTextures';
 import { ATMOSPHERE_PRESETS } from '../systems/dayNight';
 import { HoldParentButton } from '../components/ui/HoldParentButton';
+import { FullscreenButton } from '../components/ui/FullscreenButton';
 import { audioEngine } from '../systems/audio';
 import { useGameStore } from '../store/useGameStore';
 
@@ -235,6 +236,7 @@ export function TitleScreen() {
               <Coins className="w-4 h-4 text-amber-400" />
               <span>{coins}</span>
             </div>
+            <FullscreenButton variant="pill" compact />
           </div>
         </div>
 
