@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Lightbulb, Map } from 'lucide-react';
+import { ZeroFace } from '../components/ui/Splash';
 import { MiniGameArena } from '../components/minigames/MiniGameArena';
 import { RewardModal } from '../components/modals/RewardModal';
 import { audioEngine } from '../systems/audio';
@@ -46,21 +48,21 @@ export function MiniGameScreen() {
     <div className="mg-screen">
       <style>{CSS}</style>
       <header>
-        <button type="button" onClick={leave}>Peta</button>
-        <div aria-label={`Nyawa ${Math.max(0, hearts)} dari ${MAX_HEARTS}`}>
-          {Array.from({ length: MAX_HEARTS }).map((_, i) => (
-            <svg key={i} viewBox="0 0 24 22" width="28" height="26"><path d="M12 21C-6 10 3-5 12 4c9-9 18 6 0 17Z" fill={i < hearts ? '#fb7185' : '#475569'} stroke="#fff" strokeWidth="1.5" /></svg>
-          ))}
+        <button type="button" className="mg-back" onClick={leave} aria-label="Kembali ke peta"><Map size={20} /> Peta</button>
+        <div className="mg-status">
+          <div aria-label={`Nyawa ${Math.max(0, hearts)} dari ${MAX_HEARTS}`}>
+            {Array.from({ length: MAX_HEARTS }).map((_, i) => (
+              <svg key={i} viewBox="0 0 24 22" width="22" height="20"><path d="M12 21C-6 10 3-5 12 4c9-9 18 6 0 17Z" fill={i < hearts ? '#fb7185' : '#cbd5e1'} stroke="#9f1239" strokeWidth="1.5" /></svg>
+            ))}
+          </div>
+          <div className="mg-progress" aria-label={`Soal ${Math.min(solvedCount + 1, question.total_questions)} dari ${question.total_questions}`}>
+            {Array.from({ length: question.total_questions }, (_, i) => <i key={i} className={i < solvedCount ? 'done' : i === solvedCount ? 'now' : ''} />)}
+          </div>
         </div>
-        <div className="mg-progress">Soal {Math.min(solvedCount + 1, question.total_questions)} dari {question.total_questions}</div>
-        <button type="button" onClick={() => hint()} disabled={isTransitioning || over}>Petunjuk</button>
+        <button type="button" className="mg-hint" onClick={() => hint()} disabled={isTransitioning || over}><Lightbulb size={20} /> Petunjuk</button>
       </header>
-      <div className="mg-prompt">
-        <p>{question.prompt_text}</p>
-        <button type="button" onClick={() => audioEngine.speakText(question.tts_text || question.prompt_text)}>Dengar</button>
-      </div>
       <MiniGameArena key={run} question={question} locked={over || isTransitioning || Boolean(sessionReward)} onAnswer={answer} />
-      {si0Message && <div className="mg-si0">Si 0: {si0Message}</div>}
+      {si0Message && <div className="mg-si0" key={si0Message}><ZeroFace size={40} /><p>{si0Message}</p></div>}
       {over && (
         <div className="mg-over" role="dialog" aria-modal="true">
           <div>
@@ -77,12 +79,16 @@ export function MiniGameScreen() {
 }
 
 const CSS = `
-.mg-screen{position:relative;width:100%;height:100%;display:flex;flex-direction:column;gap:8px;padding:10px;background:#12304d;font-weight:800;color:#fff;box-sizing:border-box}
-.mg-screen header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-.mg-screen header button,.mg-prompt button,.mg-over button{min-height:48px;border:0;border-radius:24px;padding:0 18px;font-weight:800;background:#fde68a;color:#451a03;cursor:pointer}
-.mg-prompt{display:flex;align-items:center;gap:10px;background:#fffdf5;color:#16324f;border-radius:18px;padding:6px 10px 6px 18px}
-.mg-prompt p{flex:1;margin:0;text-align:center;font-size:clamp(15px,3.4vw,21px)}
-.mg-si0{font-size:13px;line-height:1.35;background:#fff7d6;color:#451a03;border-radius:14px;padding:8px 14px}
+.mg-screen{position:relative;width:100%;height:100%;overflow:hidden;font-weight:800}
+.mg-screen header{position:absolute;inset:10px 10px auto;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mg-screen header button,.mg-over button{display:inline-flex;align-items:center;gap:6px;min-height:48px;border:0;border-radius:24px;padding:0 18px;font-family:var(--font-display);font-size:16px;font-weight:700;background:#fde68a;color:#451a03;box-shadow:0 5px 0 #b45309;cursor:pointer}
+.mg-screen header button:active{transform:translateY(4px);box-shadow:0 1px 0 #b45309}
+.mg-status{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fffdf5;border-radius:18px;padding:6px 14px;box-shadow:0 5px 0 #0002}
+.mg-status>div{display:flex;gap:5px}.mg-progress i{width:14px;height:8px;border-radius:9px;background:#e2e8f0}
+.mg-progress i.done{background:#22c55e}.mg-progress i.now{background:#f59e0b;width:26px}
+.mg-si0{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;display:flex;align-items:center;gap:8px;justify-content:center;pointer-events:none;animation:mg-pop .35s ease-out}
+.mg-si0 p{margin:0;max-width:520px;font-size:13px;line-height:1.35;background:#fffdf5;color:#451a03;border:3px solid #fbbf24;border-radius:18px;padding:7px 14px}
+@keyframes mg-pop{from{transform:translateY(20px);opacity:0}}
 .mg-over{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#0b1c2ecc;padding:16px}
 .mg-over>div{background:#fffdf5;color:#16324f;border-radius:24px;padding:24px;text-align:center;max-width:360px}
 .mg-over button{margin:6px}

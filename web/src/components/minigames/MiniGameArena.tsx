@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Volume2 } from 'lucide-react';
+import { audioEngine } from '../../systems/audio';
 import type { MathQuestion } from '../../types/game';
 import { VISUAL_GAMES, Visual } from './Visuals';
 import { HEROES, SHAPES, TARGETS, THEMES, createStage, project, type StageState, type V3 } from './Stage3D';
@@ -149,7 +151,15 @@ export function MiniGameArena({ question, locked, onAnswer }: ArenaProps) {
   return (
     <div className={`mg-arena mg-${theme}`}>
       <style>{CSS}</style>
-      <Clue q={question} />
+      <div className="mg-sign">
+        <div className="mg-ask">
+          <p>{question.prompt_text}</p>
+          <button type="button" aria-label="Dengarkan soal" onClick={() => audioEngine.speakText(question.tts_text || question.prompt_text)}>
+            <Volume2 size={22} />
+          </button>
+        </div>
+        <Clue q={question} />
+      </div>
       <div className="mg-stage" ref={stageRef}>
         <canvas ref={canvasRef} aria-hidden />
         {options.map((o, i) => {
@@ -183,28 +193,28 @@ export function MiniGameArena({ question, locked, onAnswer }: ArenaProps) {
 }
 
 const CSS = `
-.mg-arena{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:24px;overflow:hidden auto;color:#16324f;font-weight:800;text-align:center}
-.mg-sea{background:linear-gradient(#38bdf8,#0369a1 60%,#0c3b63)}
-.mg-sky{background:linear-gradient(#7dd3fc,#e0f2fe 75%,#86efac 75%,#4ade80)}
-.mg-meadow{background:linear-gradient(#bae6fd 40%,#86efac 40%,#22c55e)}
-.mg-market{background:repeating-linear-gradient(90deg,#f87171 0 40px,#fff7ed 40px 80px) top/100% 22px no-repeat,linear-gradient(#fed7aa 65%,#d97706 65%)}
-.mg-cave{background:radial-gradient(circle at 50% 30%,#a78bfa,#3b2a6d 80%)}
-.mg-card{background:#fffdf5;border-radius:18px;padding:10px 18px;max-width:560px;box-shadow:0 5px 0 #0003}
-.mg-big{font-size:clamp(28px,7vw,48px)}
-.mg-row{display:flex;gap:28px}
+.mg-arena{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:74px 0 64px;overflow:hidden auto;color:#16324f;font-weight:800;text-align:center}
+.mg-sea{background:#37a9cf}.mg-sky,.mg-meadow,.mg-market{background:#a9d3fb}.mg-cave{background:#1c1440}
+.mg-sign{flex-shrink:0;width:min(620px,calc(100% - 24px));box-sizing:border-box;background:#fff8e7;border:5px solid #c27a2c;border-radius:26px;box-shadow:inset 0 0 0 3px #f6d28b,0 8px 0 #8a4f17,0 16px 28px #0004;padding:10px 14px;z-index:2;animation:mg-drop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes mg-drop{from{transform:translateY(-40px) scale(.9);opacity:0}}
+.mg-ask{display:flex;align-items:center;gap:10px}
+.mg-ask p{flex:1;margin:0;font-family:var(--font-display);font-size:clamp(17px,3.6vw,25px);line-height:1.25}
+.mg-ask button{flex-shrink:0;width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:#38bdf8;color:#fff;box-shadow:0 4px 0 #0369a1;cursor:pointer}
+.mg-card{flex-shrink:0;margin-top:8px;padding:8px 6px 2px;border-top:3px dashed #e8bd74}
+.mg-big{font-family:var(--font-display);font-size:clamp(30px,7vw,50px)}
+.mg-row{display:flex;justify-content:center;gap:28px}
 .mg-dots{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:flex-end;max-width:320px;margin:0 auto 4px}
 .mg-block,.mg-ten,.mg-hund{display:inline-block;width:16px;height:16px;border-radius:3px;background:#fb923c;border:2px solid #9a3412}
 .mg-ten{height:64px;background:#a78bfa;border-color:#5b21b6}.mg-hund{width:64px;height:64px;background:#4ade80;border-color:#166534}
-.mg-stage{position:relative;flex:1;align-self:stretch;min-height:260px;border-radius:18px;overflow:hidden}
+.mg-stage{position:relative;flex:1;align-self:stretch;min-height:250px;-webkit-mask-image:linear-gradient(transparent,#000 16%);mask-image:linear-gradient(transparent,#000 16%)}
 .mg-stage canvas{position:absolute;inset:0;width:100%;height:100%}
-.mg-t{position:absolute;display:flex;align-items:flex-start;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:18px;font-family:inherit}
-.mg-t span{transform:translateY(-55%);background:#fffdf5;color:#16324f;border-radius:14px;padding:4px 12px;font-weight:800;font-size:clamp(14px,3.6vw,26px);line-height:1.15;box-shadow:0 4px 0 #0005}
-.mg-t:hover:enabled span{background:#fde68a}.mg-t:focus-visible{outline:4px solid #fff}
-.mg-t.is-right span{background:#4ade80}.mg-t.is-wrong span{background:#fecaca}
-.mg-type{display:flex;gap:8px}.mg-type input{width:170px;min-height:48px;border-radius:24px;border:3px solid #0ea5e9;padding:0 16px;font-weight:800}
-.mg-type button{min-height:48px;border-radius:24px;border:0;padding:0 22px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer}
-.mg-wide{align-self:stretch;margin:0 auto;width:min(100%,520px);box-sizing:border-box}
-.mg-card{flex-shrink:0}
+.mg-t{position:absolute;display:flex;align-items:flex-start;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:18px;font-family:var(--font-display)}
+.mg-t span{transform:translateY(-55%);min-width:46px;background:linear-gradient(#fff,#ffefc2);color:#5b2c06;border:3px solid #f59e0b;border-radius:999px;padding:4px 16px;font-weight:700;font-size:clamp(17px,4vw,30px);line-height:1.2;box-shadow:0 5px 0 #b45309,0 10px 16px #0004;transition:transform .15s}
+.mg-t:hover:enabled span{transform:translateY(-68%) scale(1.08)}.mg-t:focus-visible{outline:4px solid #fff}
+.mg-t.is-right span{background:#4ade80;border-color:#15803d;box-shadow:0 5px 0 #166534}
+.mg-t.is-wrong span{background:#fecaca;border-color:#dc2626;box-shadow:0 5px 0 #991b1b}
+.mg-type{display:flex;gap:8px;flex-shrink:0;z-index:2}.mg-type input{width:170px;min-height:48px;border-radius:24px;border:3px solid #0ea5e9;padding:0 16px;font-weight:800;background:#fff}
+.mg-type button{min-height:48px;border-radius:24px;border:0;padding:0 22px;background:#16a34a;color:#fff;font-weight:800;box-shadow:0 4px 0 #166534;cursor:pointer}
 .mg-confetti{position:absolute;width:9px;height:14px;pointer-events:none;animation:mg-boom .9s ease-out forwards}
 @keyframes mg-boom{to{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
 `;

@@ -269,15 +269,18 @@ export function createStage(canvas: HTMLCanvasElement, read: () => StageState) {
   gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const U = (n: string) => gl.getUniformLocation(prog, n);
 
-  let raf = 0, scale = 1, last = 0, slow = 0;
+  let raf = 0, scale = 1, last = 0, slow = 0, fast = 0;
   const frame = (ms: number) => {
     const s = read();
     // turunkan resolusi jika perangkat lambat
     slow = last && ms - last > 34 ? slow + 1 : Math.max(0, slow - 1);
     last = ms;
-    if (slow > 20 && scale > 0.45) { scale *= 0.8; slow = 0; }
+    fast = slow ? 0 : fast + 1;
+    if (slow > 30 && scale > 0.6) { scale *= 0.85; slow = 0; }
+    if (fast > 180 && scale < 1) { scale = Math.min(1, scale / 0.85); fast = 0; } // pulihkan ketajaman
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
-    const q = Math.min(1, 900 / Math.max(cw, 1)) * scale;
+    // ikuti kerapatan layar (maks 2x), dibatasi ±2 juta piksel agar ray marching tetap lancar
+    const q = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2_000_000 / Math.max(1, cw * ch))) * scale;
     const w = Math.max(1, Math.round(cw * q)), h = Math.max(1, Math.round(ch * q));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
     const n = Math.min(4, s.targets.length);

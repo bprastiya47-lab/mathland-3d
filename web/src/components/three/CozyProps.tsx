@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { SafeText } from './SafeText';
 import { useFrame } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
@@ -141,8 +142,15 @@ export function ClayTree({
     };
   }, [trunkGeo]);
 
-  useFrame((_, delta) => {
+  const crown = useRef<THREE.Group>(null);
+
+  useFrame((state, delta) => {
     if (!ref.current) return;
+    if (crown.current) {
+      const t = state.clock.elapsedTime + position[0] + position[2];
+      crown.current.rotation.z = Math.sin(t * 1.3) * 0.045;
+      crown.current.rotation.x = Math.sin(t * 0.9) * 0.028;
+    }
     if (bounce.current > 0) {
       bounce.current = Math.max(0, bounce.current - Math.min(delta, 0.05) * 4.2);
       const s = 1 + Math.sin(bounce.current * Math.PI) * 0.22;
@@ -180,25 +188,114 @@ export function ClayTree({
         <cylinderGeometry args={[0.05, 0.075, 0.44, 8]} />
         <meshStandardMaterial color="#92400E" roughness={0.88} bumpMap={woodBump} bumpScale={0.02} />
       </mesh>
-      {/* 4 Sculpted Layered Canopy Puffs */}
-      <mesh position={[0, 1.38, 0]} castShadow receiveShadow>
-        <sphereGeometry args={[0.7, 16, 14]} />
-        <meshStandardMaterial color={foliageColor} roughness={0.82} bumpMap={clayBump} bumpScale={0.018} />
-      </mesh>
-      <mesh position={[0.34, 1.62, 0.18]} castShadow>
-        <sphereGeometry args={[0.48, 14, 12]} />
-        <meshStandardMaterial color={foliageColor} roughness={0.8} bumpMap={clayBump} bumpScale={0.018} />
-      </mesh>
-      <mesh position={[-0.3, 1.68, -0.14]} castShadow>
-        <sphereGeometry args={[0.46, 14, 12]} />
-        <meshStandardMaterial color={foliageColor} roughness={0.8} bumpMap={clayBump} bumpScale={0.018} />
-      </mesh>
-      <mesh position={[0.04, 1.94, 0.02]} castShadow>
-        <sphereGeometry args={[0.38, 12, 10]} />
-        <meshStandardMaterial color={foliageColor} roughness={0.78} bumpMap={clayBump} bumpScale={0.018} />
-      </mesh>
+      {/* Tajuk: gugusan daun bergoyang ditiup angin + buah + akar */}
+      <group ref={crown} position={[0, 1.15, 0]}>
+        <TreeCrown color={foliageColor} seed={position[0] * 7 + position[2] * 3} />
+      </group>
+      {[0, 2.1, 4.2].map((a) => (
+        <mesh key={a} position={[Math.sin(a) * 0.22, 0.05, Math.cos(a) * 0.22]} rotation={[Math.cos(a) * 1.25, 0, -Math.sin(a) * 1.25]} castShadow>
+          <coneGeometry args={[0.09, 0.34, 7]} />
+          <meshStandardMaterial color="#7C2D12" roughness={0.9} />
+        </mesh>
+      ))}
       {puff && <Sparkles count={12} scale={2.2} position={[0, 1.6, 0]} size={3} color="#FEF08A" />}
     </group>
+  );
+}
+
+const LEAF_GEO = new THREE.IcosahedronGeometry(1, 1);
+const LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true });
+const FRUIT_MAT = new THREE.MeshStandardMaterial({ color: '#EF4444', roughness: 0.4 });
+
+/** Ratusan helai dalam satu draw call */
+function TreeCrown({ color, seed }: { color: string; seed: number }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const N = 150;
+  useLayoutEffect(() => {
+    const mesh = ref.current!;
+    const o = new THREE.Object3D();
+    const c = new THREE.Color();
+    const rnd = (i: number) => { const x = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); };
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (2 * (i + 0.5)) / N;
+      const r = Math.sqrt(1 - y * y);
+      const a = i * 2.39996;
+      const k = 0.72 + rnd(i) * 0.28;
+      o.position.set(Math.cos(a) * r * 0.8 * k, 0.45 + y * 0.66 * k, Math.sin(a) * r * 0.8 * k);
+      o.rotation.set(rnd(i + 1) * 3, rnd(i + 2) * 3, rnd(i + 3) * 3);
+      o.scale.setScalar(0.15 + rnd(i + 4) * 0.09);
+      o.updateMatrix();
+      mesh.setMatrixAt(i, o.matrix);
+      // bagian atas lebih terang seperti kena matahari
+      mesh.setColorAt(i, c.set(color).offsetHSL((rnd(i + 5) - 0.5) * 0.05, 0.05, y * 0.09 - 0.07 + (rnd(i + 6) - 0.5) * 0.08));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [color, seed]);
+  return (
+    <>
+      <instancedMesh ref={ref} args={[LEAF_GEO, LEAF_MAT, N]} castShadow receiveShadow />
+      {[[0.72, 0.3, 0.35], [-0.6, 0.15, 0.55], [0.15, 0.62, 0.78], [-0.75, 0.6, -0.2]].map((p, i) => (
+        <mesh key={i} position={p as [number, number, number]} scale={0.085} geometry={LEAF_GEO} material={FRUIT_MAT} castShadow />
+      ))}
+    </>
+  );
+}
+
+/** Bandul, bendera, dan burung yang mengitari puncak menara */
+function TowerLife() {
+  const pendulum = useRef<THREE.Group>(null);
+  const flag = useRef<THREE.Mesh>(null);
+  const birds = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (pendulum.current) pendulum.current.rotation.z = Math.sin(t * Math.PI) * 0.35;
+    if (flag.current) { flag.current.rotation.y = Math.sin(t * 5) * 0.35; flag.current.scale.x = 1 + Math.sin(t * 9) * 0.08; }
+    if (birds.current) {
+      birds.current.rotation.y = t * 0.55;
+      birds.current.children.forEach((b, i) => {
+        b.position.y = 5.5 + Math.sin(t * 1.7 + i * 2) * 0.3;
+        b.children[0].rotation.z = Math.sin(t * 11 + i) * 0.7;
+        b.children[1].rotation.z = -Math.sin(t * 11 + i) * 0.7;
+      });
+    }
+  });
+  return (
+    <>
+      <group ref={pendulum} position={[0, 2.0, 0.9]}>
+        <mesh position={[0, -0.25, 0]}><cylinderGeometry args={[0.02, 0.02, 0.5, 6]} /><meshStandardMaterial color="#92400E" /></mesh>
+        <mesh position={[0, -0.54, 0]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.14, 0.14, 0.05, 20]} /><meshStandardMaterial color="#FACC15" metalness={0.5} roughness={0.3} /></mesh>
+      </group>
+      <group position={[0, 5.8, 0]}>
+        <mesh position={[0, 0.25, 0]}><cylinderGeometry args={[0.02, 0.02, 0.55, 6]} /><meshStandardMaterial color="#475569" /></mesh>
+        <mesh ref={flag} position={[0, 0.4, 0]}>
+          <shapeGeometry args={[new THREE.Shape([new THREE.Vector2(0, 0.14), new THREE.Vector2(0.55, 0), new THREE.Vector2(0, -0.14)])]} />
+          <meshStandardMaterial color="#F43F5E" side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+      <group ref={birds}>
+        {[0, 1, 2].map((i) => (
+          <group key={i} position={[Math.cos(i * 2.1) * 2.1, 5.5, Math.sin(i * 2.1) * 2.1]} rotation={[0, -i * 2.1, 0]}>
+            {[1, -1].map((s) => (
+              <group key={s}><mesh position={[s * 0.16, 0, 0]}><boxGeometry args={[0.3, 0.025, 0.12]} /><meshStandardMaterial color="#FFFFFF" /></mesh></group>
+            ))}
+            <mesh scale={[0.07, 0.07, 0.16]} geometry={LEAF_GEO}><meshStandardMaterial color="#F8FAFC" /></mesh>
+          </group>
+        ))}
+      </group>
+      {/* jendela hangat dan kotak bunga di sisi menara */}
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * 0.85, 2.4, 0]} rotation={[0, (s * Math.PI) / 2, 0]}>
+          <mesh><circleGeometry args={[0.26, 24]} /><meshStandardMaterial color="#FDE68A" emissive="#FBBF24" emissiveIntensity={0.6} /></mesh>
+          <mesh><torusGeometry args={[0.27, 0.05, 8, 24]} /><meshStandardMaterial color="#92400E" /></mesh>
+          <mesh position={[0, -0.38, 0.08]}><boxGeometry args={[0.62, 0.14, 0.18]} /><meshStandardMaterial color="#B45309" /></mesh>
+          {[-0.2, 0, 0.2].map((x, i) => (
+            <mesh key={x} position={[x, -0.28, 0.1]} scale={0.085} geometry={LEAF_GEO}><meshStandardMaterial color={['#F472B6', '#FACC15', '#A78BFA'][i]} flatShading /></mesh>
+          ))}
+        </group>
+      ))}
+    </>
   );
 }
 
@@ -370,14 +467,13 @@ export function ClockTower3D({
             roughness={0.5}
           />
         </mesh>
-        {/* 12 Brass Hour Studs */}
-        {Array.from({ length: 12 }).map((_, i) => {
-          const a = (i / 12) * Math.PI * 2;
+        {/* Angka 1-12 agar bisa dipakai belajar jam */}
+        {Array.from({ length: 12 }, (_, i) => {
+          const a = ((i + 1) / 12) * Math.PI * 2;
           return (
-            <mesh key={i} position={[Math.sin(a) * 0.5, Math.cos(a) * 0.5, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.032, 0.032, 0.04, 10]} />
-              <meshStandardMaterial color="#1E293B" roughness={0.4} />
-            </mesh>
+            <SafeText key={i} position={[Math.sin(a) * 0.48, Math.cos(a) * 0.48, 0.045]} fontSize={0.13} color="#1E293B" anchorX="center" anchorY="middle">
+              {String(i + 1)}
+            </SafeText>
           );
         })}
         {/* Center Rivet */}
@@ -400,10 +496,81 @@ export function ClockTower3D({
           </mesh>
         </group>
       </group>
+      <TowerLife />
       <LampPost3D position={[1.38, 0, 1.15]} />
     </group>
   );
 }
+
+/** Detail hidup untuk gedung: asap cerobong, bendera kecil, semak bunga, lentera */
+function HouseLife({ smoke, bunting, flowers }: { smoke?: [number, number, number]; bunting?: [number, number, number]; flowers: [number, number] }) {
+  const puffs = useRef<THREE.Group>(null);
+  const flags = useRef<THREE.Group>(null);
+  const lamps = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    puffs.current?.children.forEach((m, i) => {
+      const k = (t * 0.28 + i / 5) % 1;
+      m.position.set(Math.sin(k * 5 + i) * 0.18 + k * 0.35, k * 1.5, 0);
+      m.scale.setScalar(0.07 + Math.sin(k * Math.PI) * 0.16);
+    });
+    flags.current?.children.forEach((m, i) => { m.rotation.x = Math.sin(t * 3.5 + i * 0.9) * 0.4; });
+    lamps.current?.children.forEach((m, i) => { m.rotation.z = Math.sin(t * 1.8 + i * 2) * 0.14; });
+  });
+  const [fx, fz] = flowers;
+  return (
+    <group>
+      {smoke && (
+        <group position={smoke}>
+          <mesh position={[0, -0.22, 0]}><cylinderGeometry args={[0.13, 0.16, 0.5, 10]} /><meshStandardMaterial color="#9CA3AF" roughness={0.9} /></mesh>
+          <group ref={puffs}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <mesh key={i} geometry={LEAF_GEO}><meshStandardMaterial color="#F8FAFC" transparent opacity={0.65} depthWrite={false} /></mesh>
+            ))}
+          </group>
+        </group>
+      )}
+      {bunting && (
+        <group position={[0, bunting[1], bunting[2]]}>
+          <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.012, 0.012, bunting[0], 5]} /><meshStandardMaterial color="#78350F" /></mesh>
+          <group ref={flags}>
+            {Array.from({ length: 9 }, (_, i) => (
+              <group key={i} position={[(i / 8 - 0.5) * bunting[0] * 0.95, 0, 0]}>
+                <mesh position={[0, -0.1, 0]} rotation={[Math.PI, Math.PI / 4, 0]} scale={[1, 1, 0.2]}>
+                  <coneGeometry args={[0.1, 0.2, 4]} />
+                  <meshStandardMaterial color={['#F43F5E', '#FACC15', '#38BDF8', '#4ADE80'][i % 4]} />
+                </mesh>
+              </group>
+            ))}
+          </group>
+        </group>
+      )}
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * fx, 0.16, fz]}>
+          {[[0, 0, 0, 0.2], [0.17, -0.04, 0.03, 0.14], [-0.16, -0.05, -0.02, 0.13]].map(([x, y, z, r], i) => (
+            <mesh key={i} position={[x, y, z]} scale={r} geometry={LEAF_GEO}><meshStandardMaterial color="#22C55E" flatShading /></mesh>
+          ))}
+          {[[0.02, 0.18, 0.08], [0.18, 0.08, 0.1], [-0.15, 0.06, 0.1], [-0.04, 0.12, -0.14]].map((q, i) => (
+            <mesh key={i} position={q as [number, number, number]} scale={0.055} geometry={LEAF_GEO}>
+              <meshStandardMaterial color={['#F472B6', '#FDE047', '#FFFFFF', '#C084FC'][i]} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <group ref={lamps}>
+        {[-1, 1].map((s) => (
+          <group key={s} position={[s * fx * 0.72, 1.25, fz - 0.06]}>
+            <mesh position={[0, -0.09, 0]}><cylinderGeometry args={[0.008, 0.008, 0.18, 4]} /><meshStandardMaterial color="#334155" /></mesh>
+            <mesh position={[0, -0.24, 0]} scale={[0.09, 0.12, 0.09]} geometry={LEAF_GEO}>
+              <meshStandardMaterial color="#FEF08A" emissive="#F59E0B" emissiveIntensity={0.9} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
 
 /** Cozy Rounded-Corner MathMart Boutique Kiosk with Scalloped Awning */
 export function MathMartKiosk3D({
@@ -540,6 +707,7 @@ export function MathMartKiosk3D({
         </mesh>
       ))}
       <LampPost3D position={[-1.95, 0, 1.1]} />
+      <HouseLife smoke={[0.85, 3.35, -0.55]} bunting={[2.8, 2.1, 2]} flowers={[1.6, 1.3]} />
     </group>
   );
 }
@@ -715,6 +883,7 @@ export function BarnLumbung3D({
           </mesh>
         </group>
       )}
+      <HouseLife smoke={[0.6, 2.6, -0.3]} bunting={restored ? undefined : [2, 1.62, 0.95]} flowers={[0.92, 0.98]} />
     </group>
   );
 }
@@ -878,6 +1047,7 @@ export function LogicStoneTower3D({
           })}
         </group>
       )}
+      <HouseLife bunting={[1.6, 1.25, 1.02]} flowers={[0.85, 0.95]} />
     </group>
   );
 }
@@ -982,6 +1152,7 @@ export function LighthouseTower3D({
         <sphereGeometry args={[0.11, 10, 10]} />
         <meshStandardMaterial color="#FACC15" roughness={0.22} metalness={0.78} />
       </mesh>
+      <HouseLife bunting={[1.5, 1.2, 1.0]} flowers={[0.85, 0.95]} />
     </group>
   );
 }
@@ -1125,6 +1296,7 @@ export function MarketPavilion3D({
             />
           </mesh>
         ))}
+      <HouseLife bunting={[2.2, 1.55, 1.1]} flowers={[1.05, 0.95]} />
     </group>
   );
 }

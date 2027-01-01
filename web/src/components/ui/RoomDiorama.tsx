@@ -18,6 +18,16 @@ const SKY_BY_PHASE: Record<TimePhase, { top: string; bottom: string; orb: string
   night: { top: '#1E1B4B', bottom: '#312E81', orb: '#FEF9C3' },
 };
 
+const ROOM_CSS = `
+.rm-cloud{animation:rm-drift 9s ease-in-out infinite alternate}@keyframes rm-drift{to{transform:translateX(45px)}}
+.rm-curtain{transform-box:fill-box;transform-origin:top;animation:rm-sway 4s ease-in-out infinite alternate}@keyframes rm-sway{to{transform:skewX(3deg)}}
+.rm-pendulum{animation:rm-tick 1s ease-in-out infinite alternate}@keyframes rm-tick{from{transform:rotate(16deg)}to{transform:rotate(-16deg)}}
+.rm-leaf{transform-box:fill-box;transform-origin:bottom;animation:rm-leaf 3s ease-in-out infinite alternate}@keyframes rm-leaf{to{transform:rotate(4deg)}}
+.rm-glow{animation:rm-pulse 2.5s ease-in-out infinite alternate}@keyframes rm-pulse{from{opacity:.5}}
+.rm-dust{animation:rm-float 6s ease-in-out infinite alternate;opacity:.7}@keyframes rm-float{to{transform:translate(12px,-34px);opacity:.1}}
+.rm-breathe{transform-box:fill-box;transform-origin:bottom;animation:rm-breathe 2.4s ease-in-out infinite alternate}@keyframes rm-breathe{to{transform:scale(1.03,.96)}}
+`;
+
 export function RoomDiorama({
   timePhase,
   equippedAccessoryId,
@@ -40,8 +50,16 @@ export function RoomDiorama({
     <div className="relative w-full aspect-[16/10] rounded-2xl border-2 border-amber-300 bg-amber-50 overflow-hidden shadow-inner select-none">
       {/* Room Wall & Wooden Floor SVG */}
       <svg viewBox="0 0 640 400" className="w-full h-full block" aria-label="Kamar Si 0">
+        <style>{ROOM_CSS}</style>
+        <defs>
+          <pattern id="rm-wall" width="40" height="40" patternUnits="userSpaceOnUse">
+            <rect width="40" height="40" fill="#FEF3C7" /><rect width="16" height="40" fill="#FDECC8" /><circle cx="28" cy="20" r="3" fill="#FBD38D" />
+          </pattern>
+          <radialGradient id="rm-glow"><stop offset="0" stopColor="#FEF08A" stopOpacity=".9" /><stop offset="1" stopColor="#FEF08A" stopOpacity="0" /></radialGradient>
+          <linearGradient id="rm-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".35" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+        </defs>
         {/* Wall */}
-        <rect x="0" y="0" width="640" height="278" fill="#FEF3C7" />
+        <rect x="0" y="0" width="640" height="278" fill="url(#rm-wall)" />
         {/* Warm Wainscoting */}
         <rect x="0" y="218" width="640" height="60" fill="#FDE68A" />
         <line x1="0" y1="218" x2="640" y2="218" stroke="#D97706" strokeWidth="3" />
@@ -52,6 +70,9 @@ export function RoomDiorama({
         {[308, 338, 368].map((y) => (
           <line key={y} x1="0" y1={y} x2="640" y2={y} stroke="#92400E" strokeWidth="2" opacity="0.4" />
         ))}
+
+        {/* Garis papan lantai berperspektif */}
+        {[-3, -2, -1, 0, 1, 2, 3].map((k) => <line key={k} x1={320 + k * 95} y1="278" x2={320 + k * 150} y2="400" stroke="#92400E" strokeWidth="2" opacity="0.35" />)}
 
         {/* Arched Window showing live island sky */}
         <g>
@@ -64,6 +85,46 @@ export function RoomDiorama({
           {/* Sill */}
           <rect x="234" y="188" width="172" height="12" rx="5" fill="#B45309" />
         </g>
+
+        {/* Awan bergerak, berkas cahaya, dan tirai */}
+        <g className="rm-cloud" fill="#fff" opacity="0.85"><ellipse cx="285" cy="80" rx="20" ry="9" /><ellipse cx="300" cy="74" rx="13" ry="9" /></g>
+        <path d="M250 198H390L470 330H170Z" fill="url(#rm-beam)" />
+        {[[238, 1], [402, -1]].map(([x, d]) => (
+          <g key={x} className="rm-curtain">
+            <path d={`M${x} 40q${d * 34} 45 ${d * 8} 98q${d * -10} 30 ${d * 12} 62h${d * -34}z`} fill="#FB7185" stroke="#BE123C" strokeWidth="2.5" />
+            <ellipse cx={x + d * 2} cy="138" rx="12" ry="5" fill="#FACC15" />
+          </g>
+        ))}
+        <rect x="216" y="32" width="208" height="8" rx="4" fill="#92400E" />
+
+        {/* Jam dinding berbandul */}
+        <g transform="translate(214, 96)">
+          <g className="rm-pendulum"><line y2="46" stroke="#92400E" strokeWidth="3" /><circle cy="48" r="7" fill="#FACC15" stroke="#B45309" strokeWidth="2" /></g>
+          <circle r="19" fill="#fff" stroke="#B45309" strokeWidth="5" /><path d="M0-11V0L8 5" stroke="#16324f" strokeWidth="3" fill="none" strokeLinecap="round" />
+        </g>
+        {/* Papan hitung */}
+        <g transform="translate(440, 100) rotate(3)">
+          <rect width="104" height="66" rx="6" fill="#166534" stroke="#B45309" strokeWidth="6" />
+          <text x="52" y="32" textAnchor="middle" fontSize="18" fontWeight="800" fill="#fff">1 + 1 = 2</text>
+          <text x="52" y="54" textAnchor="middle" fontSize="15" fill="#FDE047">★ ★ ★</text>
+        </g>
+        {/* Lampu berdiri */}
+        <g transform="translate(604, 150)">
+          <circle className="rm-glow" cy="8" r="62" fill="url(#rm-glow)" />
+          <rect x="-3" y="20" width="6" height="150" fill="#78350F" /><ellipse cy="172" rx="22" ry="6" fill="#78350F" />
+          <path d="M-22 22-12-10H12L22 22Z" fill="#FDBA74" stroke="#C2410C" strokeWidth="3" />
+        </g>
+        {/* Tanaman pot */}
+        <g transform="translate(44, 300)">
+          <g className="rm-leaf" fill="#22C55E" stroke="#15803D" strokeWidth="2"><ellipse cx="-14" cy="-30" rx="11" ry="24" transform="rotate(-28 -14 -30)" /><ellipse cx="14" cy="-30" rx="11" ry="24" transform="rotate(28 14 -30)" /><ellipse cy="-42" rx="12" ry="28" /></g>
+          <path d="M-22-8H22L15 30H-15Z" fill="#EA580C" stroke="#9A3412" strokeWidth="3" />
+        </g>
+        {/* Balok mainan */}
+        {[[548, 332, '#38BDF8', '1'], [580, 332, '#F472B6', '2'], [564, 302, '#4ADE80', '3']].map(([x, y, c, n]) => (
+          <g key={n}><rect x={x} y={y} width="30" height="30" rx="5" fill={String(c)} stroke="#0003" strokeWidth="3" /><text x={Number(x) + 15} y={Number(y) + 22} textAnchor="middle" fontSize="19" fontWeight="800" fill="#fff">{n}</text></g>
+        ))}
+        {/* Debu cahaya */}
+        {[[280, 210], [340, 250], [310, 180], [372, 225]].map(([x, y], i) => <circle key={i} className="rm-dust" style={{ animationDelay: `${i * -1.7}s` }} cx={x} cy={y} r="2.5" fill="#fff" />)}
 
         {/* Left Wooden Shelf */}
         <g>
@@ -175,11 +236,11 @@ export function RoomDiorama({
         )}
 
         {/* Si 0 Mascot standing happily in center of room */}
-        <g transform="translate(245, 212)">
+        <g transform="translate(245, 212)"><g className="rm-breathe">
           <ellipse cx="0" cy="116" rx="34" ry="8" fill="#0F172A" opacity="0.16" />
-          {/* Wooden Zero Ring Body */}
-          <ellipse cx="0" cy="64" rx="36" ry="48" fill="#FBBF24" stroke="#B45309" strokeWidth="4" />
-          <ellipse cx="0" cy="64" rx="16" ry="25" fill="#FDE68A" stroke="#B45309" strokeWidth="3" />
+          {/* Badan angka nol, sama seperti Si 0 di game */}
+          <ellipse cx="0" cy="64" rx="36" ry="48" fill="#FFFFFF" stroke="#A5B4FC" strokeWidth="4" />
+          <ellipse cx="0" cy="88" rx="12" ry="16" fill="#FDE68A" stroke="#A5B4FC" strokeWidth="3" />
           {/* Face */}
           <circle cx="-13" cy="54" r="4.5" fill="#0F172A" />
           <circle cx="13" cy="54" r="4.5" fill="#0F172A" />
@@ -223,7 +284,7 @@ export function RoomDiorama({
               <polygon points="-18,0 -16,-18 -6,-8 0,-22 6,-8 16,-18 18,0" fill="#FACC15" stroke="#B45309" strokeWidth="2.2" strokeLinejoin="round" />
             </g>
           )}
-        </g>
+        </g></g>
       </svg>
 
       {/* Interactive Tuki Pet positioned beside Si 0 on the cozy rug */}

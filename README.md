@@ -50,3 +50,8 @@ npm run build    # TypeScript check (`tsc --noEmit`) + production Vite bundle (`
 - `buildCommand`: `cd web && npm run build`
 - `outputDirectory`: `web/dist`
 - `Content-Type: application/wasm` header for `*.wasm` files and SPA rewrites.
+
+## Arsitektur
+- Logika inti (soal, duel, ekonomi, cerita): Rust, di-compile ke WASM (`rust_core/`).
+- Tampilan (UI dan dunia 3D): TypeScript + React (`web/`).
+- Statistik bahasa GitHub diatur lewat `.gitattributes` untuk menonjolkan inti Rust.

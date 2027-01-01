@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Coins, Gem, Loader2, Star } from 'lucide-react';
+import { Coins, Gem, Star } from 'lucide-react';
+import { IntroSplash, ScreenTransition, ZeroLoader } from './components/ui/Splash';
 import { useGameStore } from './store/useGameStore';
 import { TitleScreen } from './screens/TitleScreen';
 import { HubWorld } from './screens/HubWorld';
@@ -23,6 +24,9 @@ export default function App() {
   const boot = useGameStore((s) => s.boot);
   const retryBoot = useGameStore((s) => s.retryBoot);
   const syncRealTimePhase = useGameStore((s) => s.syncRealTimePhase);
+
+  const [intro, setIntro] = useState(true);
+  const endIntro = useCallback(() => setIntro(false), []);
 
   useEffect(() => {
     void boot();
@@ -55,14 +59,8 @@ export default function App() {
     );
   }
 
-  if (!ready) {
-    return (
-      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-sky-500 to-indigo-900 text-amber-50 gap-3">
-        <Loader2 className="w-10 h-10 animate-spin text-amber-300" />
-        <p className="font-display text-2xl font-bold">Menyiapkan Pulau MathLand 3D...</p>
-      </div>
-    );
-  }
+  if (intro) return <IntroSplash onDone={endIntro} />;
+  if (!ready) return <ZeroLoader label="Menyiapkan Pulau MathLand" />;
 
   return (
     <div className="relative w-full h-full overflow-hidden">
@@ -70,6 +68,8 @@ export default function App() {
       {screen === 'hub' && <HubWorld />}
       {screen === 'minigame' && <MiniGameScreen />}
       {screen === 'duel' && <DuelArena />}
+
+      <ScreenTransition />
 
       {/* Global Overlays & Modals */}
       <MathMartModal />
