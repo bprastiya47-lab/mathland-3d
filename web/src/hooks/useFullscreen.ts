@@ -12,10 +12,30 @@ type FullscreenElement = HTMLElement & {
   webkitRequestFullscreen?: () => Promise<void> | void;
 };
 
+type LockableOrientation = ScreenOrientation & {
+  lock?: (orientation: 'landscape' | 'landscape-primary' | 'portrait') => Promise<void>;
+};
+
 function readFullscreenElement(): Element | null {
   if (typeof document === 'undefined') return null;
   const doc = document as FullscreenDocument;
   return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+}
+
+async function lockLandscapeIfMobile(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  const isTouch = window.matchMedia?.('(pointer: coarse)').matches;
+  if (!isTouch) return false;
+  try {
+    const orientation = window.screen?.orientation as LockableOrientation | undefined;
+    if (orientation?.lock) {
+      await orientation.lock('landscape');
+      return true;
+    }
+  } catch {
+    // Some browsers (e.g. iOS Safari or restricted iframes) disallow orientation lock
+  }
+  return false;
 }
 
 export function useFullscreen() {
@@ -35,12 +55,30 @@ export function useFullscreen() {
     };
   }, []);
 
+  const enterFullscreen = useCallback(async (): Promise<boolean> => {
+    const root = document.documentElement as FullscreenElement;
+    if (root.requestFullscreen) {
+      try {
+        await root.requestFullscreen({ navigationUI: 'hide' });
+      } catch {
+        await root.requestFullscreen();
+      }
+      await lockLandscapeIfMobile();
+      return true;
+    }
+    if (root.webkitRequestFullscreen) {
+      await root.webkitRequestFullscreen();
+      await lockLandscapeIfMobile();
+      return true;
+    }
+    return false;
+  }, []);
+
   const toggleFullscreen = useCallback(async () => {
     audioEngine.unlock();
     audioEngine.playSfx('pop');
 
     const doc = document as FullscreenDocument;
-    const root = document.documentElement as FullscreenElement;
 
     try {
       if (readFullscreenElement()) {
@@ -52,21 +90,29 @@ export function useFullscreen() {
         return;
       }
 
-      if (root.requestFullscreen) {
-        try {
-          await root.requestFullscreen({ navigationUI: 'hide' });
-        } catch {
-          await root.requestFullscreen();
-        }
-      } else if (root.webkitRequestFullscreen) {
-        await root.webkitRequestFullscreen();
-      } else {
+      const ok = await enterFullscreen();
+      if (!ok) {
         showToast('Layar penuh tidak didukung di browser ini.');
       }
     } catch {
       showToast('Layar penuh tidak diizinkan di jendela ini.');
     }
-  }, [showToast]);
+  }, [enterFullscreen, showToast]);
 
-  return { isFullscreen, toggleFullscreen };
+  const enterLandscapeFullscreen = useCallback(async (): Promise<boolean> => {
+    audioEngine.unlock();
+    audioEngine.playSfx('pop');
+    try {
+      if (!readFullscreenElement()) {
+        await enterFullscreen();
+      } else {
+        await lockLandscapeIfMobile();
+      }
+      return window.innerWidth > window.innerHeight;
+    } catch {
+      return false;
+    }
+  }, [enterFullscreen]);
+
+  return { isFullscreen, toggleFullscreen, enterLandscapeFullscreen };
 }

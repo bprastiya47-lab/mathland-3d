@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Coins, Gem, Star } from 'lucide-react';
 import { IntroSplash, ScreenTransition, ZeroLoader } from './components/ui/Splash';
+import { LandscapeGuard } from './components/ui/LandscapeGuard';
 import { useGameStore } from './store/useGameStore';
 import { TitleScreen } from './screens/TitleScreen';
 import { HubWorld } from './screens/HubWorld';
@@ -40,34 +41,34 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [syncRealTimePhase]);
 
-  if (bootError) {
-    return (
-      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-sky-700 to-indigo-950 text-amber-50 gap-4 px-6 text-center">
-        <p className="font-display text-2xl sm:text-3xl font-bold text-amber-300">
-          Gagal Menyiapkan Pulau MathLand 3D
-        </p>
-        <p className="max-w-md text-sm sm:text-base font-semibold text-sky-100/90">
-          {bootError}
-        </p>
-        <button
-          onClick={() => void retryBoot()}
-          className="rounded-full bg-amber-400 hover:bg-amber-300 text-amber-950 font-display text-lg font-bold px-7 py-2.5 shadow-lg cursor-pointer transition hover:scale-105 active:scale-95"
-        >
-          Coba lagi
-        </button>
-      </div>
-    );
-  }
-
-  if (intro) return <IntroSplash onDone={endIntro} />;
-  if (!ready) return <ZeroLoader label="Menyiapkan Pulau MathLand" />;
-
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      {screen === 'title' && <TitleScreen />}
-      {screen === 'hub' && <HubWorld />}
-      {screen === 'minigame' && <MiniGameScreen />}
-      {screen === 'duel' && <DuelArena />}
+    <>
+      <LandscapeGuard />
+      {bootError ? (
+        <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-sky-700 to-indigo-950 text-amber-50 gap-4 px-6 text-center">
+          <p className="font-display text-2xl sm:text-3xl font-bold text-amber-300">
+            Gagal Menyiapkan Pulau MathLand 3D
+          </p>
+          <p className="max-w-md text-sm sm:text-base font-semibold text-sky-100/90">
+            {bootError}
+          </p>
+          <button
+            onClick={() => void retryBoot()}
+            className="rounded-full bg-amber-400 hover:bg-amber-300 text-amber-950 font-display text-lg font-bold px-7 py-2.5 shadow-lg cursor-pointer transition hover:scale-105 active:scale-95"
+          >
+            Coba lagi
+          </button>
+        </div>
+      ) : intro ? (
+        <IntroSplash onDone={endIntro} />
+      ) : !ready ? (
+        <ZeroLoader label="Menyiapkan Pulau MathLand" />
+      ) : (
+        <div className="relative w-full h-full overflow-hidden">
+          {screen === 'title' && <TitleScreen />}
+          {screen === 'hub' && <HubWorld />}
+          {screen === 'minigame' && <MiniGameScreen />}
+          {screen === 'duel' && <DuelArena />}
 
       <ScreenTransition />
 
@@ -122,5 +123,7 @@ export default function App() {
         </AnimatePresence>
       </div>
     </div>
+      )}
+    </>
   );
 }

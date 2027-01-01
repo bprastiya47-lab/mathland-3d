@@ -7,7 +7,6 @@ import {
   GraduationCap,
   Music,
   Play,
-  Sparkles,
   Star,
   Volume2,
   VolumeX,
@@ -32,6 +31,7 @@ import { getWoodGrainBumpMap } from '../components/three/proceduralTextures';
 import { ATMOSPHERE_PRESETS } from '../systems/dayNight';
 import { HoldParentButton } from '../components/ui/HoldParentButton';
 import { FullscreenButton } from '../components/ui/FullscreenButton';
+import { PlayableTitle } from '../components/ui/PlayableTitle';
 import { audioEngine } from '../systems/audio';
 import { useGameStore } from '../store/useGameStore';
 
@@ -194,8 +194,8 @@ export function TitleScreen() {
         <ClayCloud position={[0.5, 10.2, -16]} scale={1.0} driftSpeed={0.25} />
       </Canvas>
 
-      {/* Top HUD + Hero Header stacked cleanly in flow so they NEVER overlap at 360px-1920px */}
-      <div className="pointer-events-none fixed top-0 inset-x-0 z-20 flex flex-col items-center px-3 pt-3 sm:px-4 sm:pt-4 gap-2.5 sm:gap-3">
+      {/* Top HUD + Playable Block Title */}
+      <div className="pointer-events-none fixed top-0 inset-x-0 z-20 flex flex-col items-center px-3 pt-2.5 sm:px-4 sm:pt-4 gap-2 sm:gap-3">
         <div className="w-full flex flex-wrap items-center justify-between gap-2">
           <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
@@ -240,39 +240,11 @@ export function TitleScreen() {
           </div>
         </div>
 
-        {/* Hero Title in open upper sky band */}
-        <div className="flex flex-col items-center text-center max-w-full">
-          <motion.div
-            initial={{ opacity: 0, y: -14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="clay-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] sm:text-xs font-bold tracking-wide text-amber-200 mb-1.5"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <span>THE ZERO PARADOX · KRONIK PULAU MATHLAND</span>
-          </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.55, ease: 'easeOut' }}
-            className="font-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-amber-50 drop-shadow-[0_6px_18px_rgba(15,23,42,0.65)] leading-none"
-          >
-            MATHLAND 3D
-          </motion.h1>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.18 }}
-            className="mt-2 clay-pill rounded-full px-3.5 sm:px-5 py-1.5 max-w-[94vw] overflow-hidden"
-          >
-            <p className="text-[11px] sm:text-sm font-bold text-amber-50 whitespace-nowrap truncate">
-              Petualangan matematika 3D bersama Si 0: klik Si 0, kapal selam, atau balok angka!
-            </p>
-          </motion.div>
-        </div>
+        {/* Interactive wooden xylophone-block title */}
+        <PlayableTitle />
       </div>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-5 sm:bottom-7 z-20 flex flex-col items-center gap-2.5 px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-3 sm:bottom-6 z-20 flex flex-col items-center gap-2 px-4">
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
