@@ -74,113 +74,88 @@ const WATER_FRAG = `
   uniform vec3 uSunColor;
   uniform vec3 uSunDir;
   uniform float uNightMix;
-  uniform vec4 uIslands[5]; // xy = center xz, z = baseRadius, w = seed
+  uniform vec4 uIslands[5];
   uniform int uIslandCount;
-
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying float vWaveHeight;
   #include <fog_pars_fragment>
 
-  float organicRadius(float angle, float baseR, float seed) {
-    float wave =
-      sin(angle * 3.0 + seed) * 0.045 +
-      cos(angle * 5.0 - seed * 1.3) * 0.028 +
-      sin(angle * 7.0 + seed * 0.7) * 0.014;
-    return baseR * (1.0 + wave);
+  float organicRadius(float a, float r, float s) {
+    return r * (1.0 + sin(a * 3.0 + s) * 0.045 + cos(a * 5.0 - s * 1.3) * 0.028 + sin(a * 7.0 + s * 0.7) * 0.014);
   }
-
   float hash21(vec2 p) {
-    p = fract(p * vec2(127.1, 311.7));
-    p += dot(p, p + 41.23);
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
     return fract(p.x * p.y);
   }
-
-  float valueNoise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    float a = hash21(i);
-    float b = hash21(i + vec2(1.0, 0.0));
-    float c = hash21(i + vec2(0.0, 1.0));
-    float d = hash21(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
   }
-
-  // Dual-layer sunlit caustic web in shallow lagoons
-  float causticPattern(vec2 p, float t) {
-    vec2 uv1 = p * 0.55 + vec2(t * 0.14, -t * 0.11);
-    vec2 uv2 = p * 0.62 + vec2(-t * 0.12, t * 0.15);
-    float w1 = abs(sin(uv1.x * 2.1 + cos(uv1.y * 1.9 + t * 0.7)));
-    float w2 = abs(cos(uv2.y * 2.3 + sin(uv2.x * 1.8 - t * 0.6)));
-    float ridge = 1.0 - min(w1, w2);
-    return pow(clamp(ridge, 0.0, 1.0), 4.2);
+  // tinggi riak: 4 lapis noise yang diputar agar tidak terlihat berulang
+  float ripples(vec2 p) {
+    float h = 0.0, a = 0.5;
+    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < 4; i++) {
+      h += a * noise(p + uTime * (0.35 + 0.12 * float(i)));
+      p = rot * p * 2.03;
+      a *= 0.5;
+    }
+    return h;
   }
-
-  // Analytical capillary micro-ripple normal perturbation
-  vec3 capillaryNormal(vec2 p, float t) {
-    float nx =
-      cos(p.x * 1.9 + p.y * 0.7 + t * 1.8) * 0.045 +
-      cos(p.x * 3.4 - p.y * 2.1 - t * 2.3) * 0.028;
-    float nz =
-      sin(p.y * 2.1 - p.x * 0.9 + t * 1.6) * 0.045 +
-      sin(p.y * 3.7 + p.x * 1.6 - t * 2.1) * 0.028;
-    return vec3(-nx, 1.0, -nz);
+  float caustic(vec2 p) {
+    float a = noise(p * 1.3 + uTime * 0.25);
+    float b = noise(p * 1.3 - uTime * 0.21 + 17.0);
+    return pow(1.0 - abs(a - b), 9.0);
   }
 
   void main() {
-    float minDist = 999.0;
+    float dist = 999.0;
     for (int i = 0; i < 5; i++) {
       if (i < uIslandCount) {
         vec2 rel = vWorldPos.xz - uIslands[i].xy;
-        float ang = atan(rel.y, rel.x);
-        float effR = organicRadius(ang, uIslands[i].z, uIslands[i].w);
-        float d = length(rel) - effR;
-        minDist = min(minDist, d);
+        dist = min(dist, length(rel) - organicRadius(atan(rel.y, rel.x), uIslands[i].z, uIslands[i].w));
       }
     }
-
-    vec3 N = normalize(vNormal + capillaryNormal(vWorldPos.xz, uTime) * 0.45);
-    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 toCam = cameraPosition - vWorldPos;
+    vec3 V = normalize(toCam);
     vec3 L = normalize(uSunDir);
 
-    // Depth-based water gradient from translucent turquoise lagoon to deep sea
-    float depthGrad = smoothstep(-0.2, 13.5, minDist);
-    vec3 waterCol = mix(uShallow, uDeep, depthGrad);
+    vec2 p = vWorldPos.xz * 0.55;
+    const float e = 0.12;
+    float h = ripples(p);
+    // riak diratakan di kejauhan supaya tidak berkedip
+    float strength = 0.85 / (1.0 + length(toCam) * 0.05);
+    vec3 N = normalize(vNormal + vec3(h - ripples(p + vec2(e, 0.0)), 0.0, h - ripples(p + vec2(0.0, e))) / e * strength);
 
-    // Shallow sunlit underwater caustics fading smoothly away from coastlines
-    float shallowMask = (1.0 - smoothstep(0.0, 5.2, minDist)) * step(-0.5, minDist);
-    float caustics = causticPattern(vWorldPos.xz, uTime);
-    vec3 causticTint = mix(uShallow * 1.35 + vec3(0.18, 0.22, 0.16), vec3(0.25, 0.35, 0.55), uNightMix);
-    waterCol += causticTint * caustics * shallowMask * mix(0.42, 0.12, uNightMix);
+    float depth = 1.0 - exp(-max(dist, 0.0) * 0.28);
+    vec3 body = mix(uShallow, uDeep, depth);
+    vec3 sand = mix(vec3(0.86, 0.75, 0.52), vec3(0.12, 0.15, 0.24), uNightMix);
+    float clear = exp(-max(dist, 0.0) * 1.1);
+    body = mix(body, sand, clear * 0.55);
+    body += caustic(vWorldPos.xz + N.xz) * clear * mix(0.45, 0.1, uNightMix);
+    body *= 0.86 + 0.2 * max(dot(N, L), 0.0);
+    body += uShallow * smoothstep(0.0, 0.22, vWaveHeight) * 0.12;
 
-    // Subsurface turquoise glow along backlit wave crests
-    float crestMask = smoothstep(-0.06, 0.22, vWaveHeight);
-    float backScatter = pow(max(dot(-V, L), 0.0), 2.8);
-    vec3 sssTint = mix(vec3(0.08, 0.24, 0.24), vec3(0.04, 0.08, 0.16), uNightMix);
-    waterCol += sssTint * (crestMask * 0.65 + crestMask * backScatter * 0.85);
+    vec3 R = reflect(-V, N);
+    R.y = abs(R.y);
+    vec3 sky = mix(uSkyColor, uSkyColor * vec3(0.45, 0.65, 0.95), pow(R.y, 0.6));
+    float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+    vec3 col = mix(body, sky, clamp(fresnel, 0.0, 0.75));
 
-    // Controlled Fresnel sky reflection preserving rich diorama color
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
-    waterCol = mix(waterCol, uSkyColor, fresnel * mix(0.36, 0.24, uNightMix));
+    float s = max(dot(R, L), 0.0);
+    col += uSunColor * (pow(s, 420.0) * 1.6 + pow(s, 60.0) * 0.18) * mix(1.0, 0.4, uNightMix);
 
-    // Crisp sun / moon specular glints broken across micro-ripples
-    vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), mix(88.0, 52.0, uNightMix));
-    waterCol += uSunColor * spec * mix(1.05, 0.48, uNightMix);
+    float n = noise(vWorldPos.xz * 2.6 + uTime * 0.3);
+    float edge = 1.0 - smoothstep(0.05, 0.42, abs(dist) + (n - 0.5) * 0.5);
+    float band = smoothstep(0.82, 1.0, sin(dist * 4.5 - uTime * 2.0 + n * 2.5)) * (1.0 - smoothstep(0.3, 2.0, dist)) * smoothstep(0.35, 0.7, n);
+    float foam = clamp(edge + band * 0.7, 0.0, 1.0) * step(-0.7, dist);
+    col = mix(col, mix(vec3(0.96, 0.99, 1.0), vec3(0.6, 0.7, 0.9), uNightMix * 0.65), foam * 0.9);
 
-    // Frothy organic shoreline surf & animated ripple rings
-    float foamNoise = valueNoise(vWorldPos.xz * 1.45 + vec2(uTime * 0.26, -uTime * 0.2));
-    float foamWave = sin(minDist * 3.8 - uTime * 2.5 + foamNoise * 2.1) * 0.5 + 0.5;
-    float innerFoam = (1.0 - smoothstep(0.0, 0.78, abs(minDist) - foamNoise * 0.22));
-    float outerRipple = (1.0 - smoothstep(0.45, 2.55, minDist)) * smoothstep(0.48, 0.88, foamWave) * (0.45 + foamNoise * 0.35);
-    float foamMask = clamp(innerFoam * 0.92 + outerRipple, 0.0, 1.0) * step(-0.7, minDist);
-    vec3 foamColor = mix(vec3(0.97, 0.99, 1.0), vec3(0.68, 0.78, 0.98), uNightMix * 0.65);
-    waterCol = mix(waterCol, foamColor, foamMask * 0.88);
-
-    // Subtle transparency right on shallow sandy shore edge
-    float shoreAlpha = mix(0.86, 0.97, smoothstep(-0.1, 1.4, minDist));
-    gl_FragColor = vec4(waterCol, shoreAlpha);
+    gl_FragColor = vec4(col, mix(0.88, 0.98, depth));
     #include <fog_fragment>
   }
 `;

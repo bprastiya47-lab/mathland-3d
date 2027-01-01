@@ -20,6 +20,7 @@ import { StylizedWater } from '../components/three/StylizedWater';
 import { Si0Mascot3D } from '../components/three/Si0Mascot3D';
 import { NpcCharacter3D } from '../components/three/NpcCharacters3D';
 import { WorldScenery } from '../components/three/WorldScenery';
+import { SurfaceDetail } from '../components/three/SurfaceDetail';
 import { TouchControls } from '../components/ui/TouchControls';
 import { MapDebugOverlay, useIsMapDebug } from '../components/three/MapDebugOverlay';
 import {
@@ -57,6 +58,7 @@ import {
   MAP_SCALES,
   PASAR_FOUNTAIN,
   PLAYER_SPAWN_POS,
+  getBridgeSpan,
   TELUK_PIER,
   WATER_ISLANDS,
   computeWaypoints,
@@ -100,13 +102,13 @@ function WoodenBridge({ from, to }: { from: [number, number, number]; to: [numbe
   const len = Math.hypot(dx, dz);
   const angle = Math.atan2(dx, dz);
 
-  // Span exposed water gap between central & district island shores
-  const spanLen = Math.max(4.5, len - 8.2);
-  const plankCount = Math.max(8, Math.floor(spanLen / 0.56));
+  // from/to sudah berada di tepi pulau, jadi seluruh panjang dipakai
+  const spanLen = len;
+  const plankCount = Math.max(6, Math.floor(spanLen / 0.5));
   const postIndices = [0, Math.floor(plankCount / 3), Math.floor((plankCount * 2) / 3), plankCount - 1];
 
   const deckGeo = useMemo(
-    () => createRoundedBoxGeometry(1.94, 0.14, len - 2.0, 0.18, 0.04),
+    () => createRoundedBoxGeometry(1.94, 0.14, len, 0.18, 0.04),
     [len]
   );
   const abutmentGeo = useMemo(
@@ -129,7 +131,7 @@ function WoodenBridge({ from, to }: { from: [number, number, number]; to: [numbe
       {/* Continuous rounded timber side stringers */}
       {[-0.92, 0.92].map((sx, idx) => (
         <mesh key={`str-${idx}`} position={[sx, 0.01, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.11, 0.11, len - 2.0, 10]} />
+          <cylinderGeometry args={[0.11, 0.11, len, 10]} />
           <meshStandardMaterial color="#78350F" roughness={0.84} bumpMap={woodBump} bumpScale={0.016} />
         </mesh>
       ))}
@@ -138,7 +140,7 @@ function WoodenBridge({ from, to }: { from: [number, number, number]; to: [numbe
         <meshStandardMaterial color="#92400E" roughness={0.86} bumpMap={woodBump} bumpScale={0.016} />
       </mesh>
       {/* Stone Bridgehead Abutments at Water Span Edges */}
-      {[-spanLen * 0.5 - 0.18, spanLen * 0.5 + 0.18].map((az, idx) => (
+      {[-spanLen * 0.5, spanLen * 0.5].map((az, idx) => (
         <mesh key={`ab-${idx}`} geometry={abutmentGeo} position={[0, 0.0, az]} castShadow receiveShadow>
           <meshStandardMaterial color="#CBD5E1" roughness={0.9} bumpMap={stoneBump} bumpScale={0.02} />
         </mesh>
@@ -541,6 +543,7 @@ function HubScene3D({
     <>
       <AtmosphereRig />
       <StylizedWater y={-0.42} size={280} islands={WATER_ISLANDS} />
+      <SurfaceDetail>
       <WorldScenery />
 
       {/* Central Warm Matte Plaza Island (organic non-circular coastline) */}
@@ -556,7 +559,7 @@ function HubScene3D({
 
       {/* 4 Wooden Bridges */}
       {DISTRICT_CONFIGS.map((d) => (
-        <WoodenBridge key={`br-${d.slug}`} from={[0, 0, 0]} to={d.pos} />
+        <WoodenBridge key={`br-${d.slug}`} {...getBridgeSpan(d)} />
       ))}
 
       {/* 4 District Islands */}
@@ -717,6 +720,7 @@ function HubScene3D({
           ))}
         </group>
       )}
+      </SurfaceDetail>
 
       {/* 5 Lively Distinct Interactive NPCs */}
       {NPC_IDS.map((npcId) => {

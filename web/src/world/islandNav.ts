@@ -199,21 +199,49 @@ export function facePointRotY(x: number, z: number, tx: number, tz: number): num
 /** Single-source NPC home coordinates (all inside r < 1.8 middle talking zone and clear of 1.4-wide paths) */
 export const NPC_HOME_POSITIONS: Record<NpcId, [number, number, number]> = {
   arsiparis: [2.45, 0.05, 0.0],
-  si1: districtPolar(DISTRICT_CONFIGS[0], 1.25, getDistrictBridgeAngle(DISTRICT_CONFIGS[0]) + 1.48),
-  penjaga_menara: districtPolar(DISTRICT_CONFIGS[1], 1.25, getDistrictBridgeAngle(DISTRICT_CONFIGS[1]) - 1.48),
-  si9: districtPolar(DISTRICT_CONFIGS[2], 1.25, getDistrictBridgeAngle(DISTRICT_CONFIGS[2]) - 1.48),
-  pedagang_pasar: districtPolar(DISTRICT_CONFIGS[3], 1.25, getDistrictBridgeAngle(DISTRICT_CONFIGS[3]) + 1.48),
+  si1: districtPolar(DISTRICT_CONFIGS[0], 0, 0),
+  penjaga_menara: districtPolar(DISTRICT_CONFIGS[1], 0, 0),
+  si9: districtPolar(DISTRICT_CONFIGS[2], 0, 0),
+  pedagang_pasar: districtPolar(DISTRICT_CONFIGS[3], 0, 0),
 };
 
 export const PLAYER_SPAWN_POS: [number, number, number] = [0, 0, 1.2];
 
-/** 4 Harmony Crystal Pedestals on the southern central plaza */
-export const CRYSTAL_PEDESTALS: { pos: [number, number, number]; color: string }[] = [
-  { pos: [-2.0, 0.05, 3.2], color: '#4ADE80' },
-  { pos: [-0.7, 0.05, 3.8], color: '#A78BFA' },
-  { pos: [0.7, 0.05, 3.8], color: '#38BDF8' },
-  { pos: [2.0, 0.05, 3.2], color: '#FB923C' },
-];
+/** 4 pedestal kristal melingkar (r = 4.6) di sela mulut jembatan */
+export const PEDESTAL_RING_RADIUS = 4.6;
+export const CRYSTAL_PEDESTALS: { pos: [number, number, number]; color: string }[] = (
+  [
+    [180, '#4ADE80'],
+    [110, '#A78BFA'],
+    [70, '#38BDF8'],
+    [0, '#FB923C'],
+  ] as const
+).map(([deg, color]) => {
+  const a = (deg * Math.PI) / 180;
+  return {
+    pos: [
+      Number((Math.cos(a) * PEDESTAL_RING_RADIUS).toFixed(3)),
+      0.05,
+      Number((Math.sin(a) * PEDESTAL_RING_RADIUS).toFixed(3)),
+    ],
+    color,
+  };
+});
+
+/** Titik awal dan akhir jembatan, tepat di tepi pulau (sedikit masuk ke darat agar menempel) */
+export function getBridgeSpan(d: IslandConfig, overlap = 0.35) {
+  const len = Math.hypot(d.pos[0], d.pos[2]);
+  const ux = d.pos[0] / len;
+  const uz = d.pos[2] / len;
+  const centralShore = getIslandShapeRadius(Math.atan2(uz, ux), CENTRAL_ISLAND.radius, CENTRAL_ISLAND.seed);
+  const districtShore = getIslandShapeRadius(Math.atan2(-uz, -ux), d.radius, d.seed);
+  const a = centralShore - overlap;
+  const b = len - districtShore + overlap;
+  return {
+    from: [ux * a, 0, uz * a] as [number, number, number],
+    to: [ux * b, 0, uz * b] as [number, number, number],
+  };
+}
 
 /** Path corridors (width 1.4 = halfWidth 0.7) from each bridge end to island center */
 export const CENTRAL_PATH_CORRIDORS: PathCorridor[] = DISTRICT_CONFIGS.map((d) => {
@@ -223,7 +251,10 @@ export const CENTRAL_PATH_CORRIDORS: PathCorridor[] = DISTRICT_CONFIGS.map((d) =
   return {
     id: `path_central_${d.slug}`,
     islandSlug: 'central',
-    start: [Number((ux * 6.3).toFixed(3)), Number((uz * 6.3).toFixed(3))],
+    start: [
+      Number(getBridgeSpan(d).from[0].toFixed(3)),
+      Number(getBridgeSpan(d).from[2].toFixed(3)),
+    ],
     end: [Number((ux * 0.9).toFixed(3)), Number((uz * 0.9).toFixed(3))],
     halfWidth: PATH_HALF_WIDTH,
   };
@@ -237,12 +268,12 @@ export const DISTRICT_PATH_CORRIDORS: PathCorridor[] = DISTRICT_CONFIGS.map((d) 
     id: `path_${d.slug}`,
     islandSlug: d.slug,
     start: [
-      Number((d.pos[0] + ux * 5.05).toFixed(3)),
-      Number((d.pos[2] + uz * 5.05).toFixed(3)),
+      Number(getBridgeSpan(d).to[0].toFixed(3)),
+      Number(getBridgeSpan(d).to[2].toFixed(3)),
     ],
     end: [
-      Number((d.pos[0] + ux * 0.25).toFixed(3)),
-      Number((d.pos[2] + uz * 0.25).toFixed(3)),
+      Number((d.pos[0] + ux * 1.2).toFixed(3)),
+      Number((d.pos[2] + uz * 1.2).toFixed(3)),
     ],
     halfWidth: PATH_HALF_WIDTH,
   };

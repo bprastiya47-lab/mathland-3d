@@ -19,6 +19,7 @@ import {
   getStoneGrainBumpMap,
   getWoodGrainBumpMap,
 } from './proceduralTextures';
+import { addTerrainDetail } from './terrainDetail';
 
 /** Sculpted Multi-Layered Clay Island with Rounded Sandy Beach & Beveled Terrace */
 export function IslandMound({
@@ -78,7 +79,7 @@ export function IslandMound({
     <group position={position}>
       {/* Submerged Reef Base Collar */}
       <mesh geometry={sandGeo} position={[0, -height * 0.16, 0]} receiveShadow>
-        <meshStandardMaterial color={rimColor} roughness={0.92} bumpMap={clayBump} bumpScale={0.028} />
+        <meshStandardMaterial color={rimColor} roughness={0.92} bumpMap={clayBump} bumpScale={0.028} onBeforeCompile={addTerrainDetail} />
       </mesh>
       {/* Top Sculpted Clay Cap with Rounded Shoulder */}
       <mesh
@@ -93,7 +94,7 @@ export function IslandMound({
           }
         }}
       >
-        <meshStandardMaterial color={topColor} roughness={0.88} bumpMap={clayBump} bumpScale={0.032} />
+        <meshStandardMaterial color={topColor} roughness={0.88} bumpMap={clayBump} bumpScale={0.032} onBeforeCompile={addTerrainDetail} />
       </mesh>
       {/* Soft Rounded Coastal Pebbles */}
       {shorePebbles.map((pb, idx) => (
@@ -2165,8 +2166,8 @@ export function FestivalPlazaBanner3D({
   return (
     <group>
       {/* Golden Harmonic Ring uniting the 4 Crystal Pedestals */}
-      <mesh ref={ringRef} position={[0, 0.08, 3.5]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[2.22, 2.38, 48]} />
+      <mesh ref={ringRef} position={[0, 0.045, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[4.52, 4.68, 64]} />
         <meshStandardMaterial
           color="#FACC15"
           emissive="#F59E0B"
