@@ -1,12 +1,23 @@
-*.ts  linguist-detectable=false
+*.rs linguist-detectable=true
+
+*.ts linguist-detectable=false
 *.tsx linguist-detectable=false
-*.js  linguist-detectable=false
+*.js linguist-detectable=false
 *.mjs linguist-detectable=false
 *.cjs linguist-detectable=false
-*.gd  linguist-detectable=false
+*.gd linguist-detectable=false
 *.ps1 linguist-detectable=false
 *.html linguist-detectable=false
 *.css linguist-detectable=false
-web_build/** linguist-generated=true linguist-vendored=true
-web/src/wasm/** linguist-generated=true
-godot_project/** linguist-detectable=false
+*.tscn linguist-detectable=false
+*.cfg linguist-detectable=false
+*.godot linguist-detectable=false
+*.gdextension linguist-detectable=false
+
+web/* linguist-detectable=false
+web/**/* linguist-detectable=false
+web_build/* linguist-generated=true linguist-vendored=true linguist-detectable=false
+web_build/**/* linguist-generated=true linguist-vendored=true linguist-detectable=false
+godot_project/* linguist-detectable=false
+godot_project/**/* linguist-detectable=false
+scripts/* linguist-detectable=false
