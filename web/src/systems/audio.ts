@@ -196,6 +196,15 @@ class AudioEngine {
       // Gracefully ignore browser speech restrictions
     }
   }
+
+  public stopSpeech(): void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Gracefully ignore browser speech restrictions
+    }
+  }
 }
 
 export const audioEngine = new AudioEngine();

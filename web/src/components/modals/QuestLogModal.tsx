@@ -39,7 +39,7 @@ export function QuestLogModal() {
                 <ScrollText className="w-6 h-6 text-emerald-700" />
               </div>
               <h2 className="font-display text-2xl font-bold text-emerald-950">
-                Daftar Quest — Kronik Pulau MathLand
+                Daftar Quest: Kronik Pulau MathLand
               </h2>
             </div>
             <button

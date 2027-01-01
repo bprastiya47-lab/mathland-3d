@@ -2,7 +2,15 @@ export type TimePhase = 'morning' | 'day' | 'golden_hour' | 'night';
 
 export type ActiveScreen = 'title' | 'hub' | 'minigame' | 'duel';
 
-export type ActiveModal = null | 'mathmart' | 'chronicle' | 'quests';
+export type ActiveModal =
+  | null
+  | 'mathmart'
+  | 'chronicle'
+  | 'quests'
+  | 'settings'
+  | 'room'
+  | 'album'
+  | 'parent';
 
 export type DistrictSlug =
   | 'desa_angka'
@@ -62,13 +70,15 @@ export interface QuestItem {
   lore_log_id?: string | null;
 }
 
+export type QualityMode = 'high' | 'low';
+
 export interface StoryState {
   current_act: string;
   prologue_seen: boolean;
   crystals_unlocked: boolean[];
   lore_logs_unlocked: string[];
   dialogue_mode: 'short' | 'full';
-  act4_moral_choice: string | null;
+  act4_moral_choice: string;
   defeated_duels: string[];
   archivist_mode_unlocked: boolean;
   archivist_mode_enabled: boolean;
@@ -196,14 +206,24 @@ export interface MiniGameMeta {
   short_tagline?: string;
   description?: string;
   district_slug?: DistrictSlug;
+  district_id?: DistrictSlug;
+  title?: string;
+  indonesian_subtitle?: string;
+  core_mechanic?: string;
 }
 
 export interface DistrictMeta {
   id: DistrictSlug;
   slug?: DistrictSlug;
   name: string;
+  theme_focus?: string;
   primary_hex?: string;
   secondary_hex?: string;
+  palette?: {
+    primary_hex?: string;
+    secondary_hex?: string;
+    accent_hex?: string;
+  };
   minigames: MiniGameMeta[];
 }
 
@@ -227,8 +247,14 @@ export interface StoryScript {
   lore_logs: LoreLogEntry[];
 }
 
+export type NpcId = 'arsiparis' | 'si1' | 'penjaga_menara' | 'si9' | 'pedagang_pasar';
+
 export interface ActiveDialogueRequest {
   key: string;
+  npcId?: NpcId;
   offerDuelId?: string;
   offerAct4Moral?: boolean;
+  customLines?: DialogueLine[];
+  showBranches?: boolean;
 }
+

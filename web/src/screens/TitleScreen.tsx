@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { AtmosphereRig } from '../components/three/AtmosphereRig';
 import { StylizedWater } from '../components/three/StylizedWater';
 import { Si0Mascot3D } from '../components/three/Si0Mascot3D';
+import { HorizonScenery } from '../components/three/WorldScenery';
 import {
   ClayCloud,
   ClayTree,
@@ -26,29 +27,34 @@ import {
   ToySubmarine3D,
   Windmill3D,
 } from '../components/three/CozyProps';
+import { createRoundedBoxGeometry } from '../components/three/proceduralShapes';
+import { getWoodGrainBumpMap } from '../components/three/proceduralTextures';
 import { ATMOSPHERE_PRESETS } from '../systems/dayNight';
+import { HoldParentButton } from '../components/ui/HoldParentButton';
 import { audioEngine } from '../systems/audio';
 import { useGameStore } from '../store/useGameStore';
 
-/** Subtle cursor parallax + smooth zoom-in camera when MULAI is clicked */
+/** Subtle cursor parallax + smooth zoom-in camera keeping top sky clear for hero title */
 function TitleCameraRig({ zooming }: { zooming: boolean }) {
-  const targetPos = useRef(new THREE.Vector3(0, 6.4, 15.2));
+  const targetPos = useRef(new THREE.Vector3(0, 5.8, 18.2));
   useFrame((state, delta) => {
     const k = Math.min(1, delta * (zooming ? 3.2 : 4.0));
     if (zooming) {
-      targetPos.current.set(0, 2.6, 5.2);
+      targetPos.current.set(0, 2.6, 5.4);
+      state.camera.position.lerp(targetPos.current, k);
+      state.camera.lookAt(0, 1.35, 0);
     } else {
-      const px = state.pointer.x * 1.45;
-      const py = state.pointer.y * 0.75;
-      targetPos.current.set(px, 6.4 + py, 15.2);
+      const px = state.pointer.x * 1.35;
+      const py = state.pointer.y * 0.55;
+      targetPos.current.set(px, 5.8 + py, 18.2);
+      state.camera.position.lerp(targetPos.current, k);
+      state.camera.lookAt(0, 2.85, -0.4);
     }
-    state.camera.position.lerp(targetPos.current, k);
-    state.camera.lookAt(0, 1.35, 0);
   });
   return null;
 }
 
-/** Interactive Number Blocks on Title Island (click to pop & bounce!) */
+/** Interactive Rounded Wooden Number Blocks on Title Island (click to pop & bounce!) */
 function NumberBlockProp({
   position,
   color,
@@ -56,8 +62,17 @@ function NumberBlockProp({
   position: [number, number, number];
   color: string;
 }) {
-  const ref = useRef<THREE.Mesh>(null);
+  const ref = useRef<THREE.Group>(null);
   const pop = useRef(0);
+  const blockGeo = useMemo(() => createRoundedBoxGeometry(0.74, 0.74, 0.74, 0.16, 0.05), []);
+  const woodBump = useMemo(() => getWoodGrainBumpMap(), []);
+
+  useEffect(() => {
+    return () => {
+      blockGeo.dispose();
+    };
+  }, [blockGeo]);
+
   useFrame((_, delta) => {
     if (!ref.current) return;
     if (pop.current > 0) {
@@ -69,11 +84,9 @@ function NumberBlockProp({
     }
   });
   return (
-    <mesh
+    <group
       ref={ref}
       position={position}
-      castShadow
-      receiveShadow
       onClick={(e) => {
         e.stopPropagation();
         pop.current = 1;
@@ -86,9 +99,14 @@ function NumberBlockProp({
         document.body.style.cursor = 'auto';
       }}
     >
-      <boxGeometry args={[0.72, 0.72, 0.72]} />
-      <meshStandardMaterial color={color} roughness={0.76} />
-    </mesh>
+      <mesh geometry={blockGeo} castShadow receiveShadow>
+        <meshStandardMaterial color={color} roughness={0.68} bumpMap={woodBump} bumpScale={0.012} />
+      </mesh>
+      <mesh position={[0, 0, 0.36]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.18, 0.18, 0.03, 16]} />
+        <meshStandardMaterial color="#FFFBEB" roughness={0.64} />
+      </mesh>
+    </group>
   );
 }
 
@@ -96,6 +114,7 @@ export function TitleScreen() {
   const snapshot = useGameStore((s) => s.snapshot);
   const timePhase = useGameStore((s) => s.timePhase);
   const demoTimeMode = useGameStore((s) => s.demoTimeMode);
+  const qualityMode = useGameStore((s) => s.qualityMode);
   const bgmEnabled = useGameStore((s) => s.bgmEnabled);
   const sfxEnabled = useGameStore((s) => s.sfxEnabled);
   const cycleTimePhase = useGameStore((s) => s.cycleTimePhase);
@@ -126,27 +145,35 @@ export function TitleScreen() {
     <div className="relative w-full h-full overflow-hidden">
       {/* Live Playable 3D Title Island (100% Viewport) */}
       <Canvas
-        shadows
-        dpr={[1, 2]}
-        camera={{ position: [0, 6.4, 15.2], fov: 44, near: 0.1, far: 220 }}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.98 }}
+        shadows="soft"
+        dpr={[1, 1.5]}
+        camera={{ position: [0, 5.8, 18.2], fov: 44, near: 0.1, far: 260 }}
+        gl={{ antialias: qualityMode === 'high', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.0 }}
       >
         <AtmosphereRig />
         <TitleCameraRig zooming={zooming} />
-        <StylizedWater y={-0.42} size={180} islands={[{ x: 0, z: 0, radius: 6.4 }]} />
+        <StylizedWater y={-0.42} size={260} islands={[{ x: 0, z: 0, radius: 6.5, seed: 1.1 }]} />
+        <HorizonScenery />
 
         {/* Main Island Mound */}
-        <IslandMound position={[0, 0, 0]} radius={6.2} height={1.25} topColor="#4ADE80" rimColor="#FDE68A" />
+        <IslandMound position={[0, 0, 0]} radius={6.2} height={1.25} topColor="#4ADE80" rimColor="#FDE68A" seed={1.1} />
 
-        {/* Landmark Props */}
-        <ClockTower3D position={[-2.9, 0.05, -2.4]} scale={0.95} />
-        <Windmill3D position={[3.3, 0.05, -2.1]} scale={0.92} />
-        <MathMartKiosk3D position={[0.2, 0.05, -3.5]} />
-        <PatternTrain3D radius={4.85} />
-        <ToySubmarine3D position={[8.2, -0.05, 3.6]} />
+        {/* Landmark Props arranged cleanly so center skyline stays balanced */}
+        <ClockTower3D position={[-3.5, 0.05, -2.1]} scale={0.84} />
+        <Windmill3D position={[3.6, 0.05, -2.0]} scale={0.84} />
+        <MathMartKiosk3D position={[0.1, 0.05, -3.5]} />
+        <PatternTrain3D radius={5.05} />
+        <ToySubmarine3D
+          position={[7.2, -0.14, 4.3]}
+          rotationY={-2.35}
+          scale={1.15}
+          cruisePatrol
+          showSi0Pilot
+          showBubbles
+        />
 
         {/* Interactive Si 0 Mascot in Foreground */}
-        <Si0Mascot3D position={[0, 0.08, 2.3]} scale={1.18} />
+        <Si0Mascot3D position={[0, 0.08, 2.3]} scale={1.16} />
 
         {/* Clickable Number Blocks */}
         <NumberBlockProp position={[-2.1, 0.42, 2.4]} color="#FB923C" />
@@ -154,92 +181,96 @@ export function TitleScreen() {
         <NumberBlockProp position={[1.9, 0.42, 2.5]} color="#A78BFA" />
         <NumberBlockProp position={[2.6, 0.42, 2.0]} color="#F472B6" />
 
-        {/* Multi-tier Clay Trees */}
-        <ClayTree position={[-4.4, 0.05, 0.7]} scale={1.05} foliageColor="#4ADE80" tilt={0.05} />
-        <ClayTree position={[-3.7, 0.05, 2.6]} scale={0.85} foliageColor="#22C55E" tilt={-0.06} />
-        <ClayTree position={[4.2, 0.05, 1.1]} scale={1.0} foliageColor="#4ADE80" tilt={-0.04} />
-        <ClayTree position={[3.6, 0.05, 3.1]} scale={0.8} foliageColor="#86EFAC" tilt={0.05} />
+        {/* Multi-tier Clay Trees tucked cleanly inside the railway ring */}
+        <ClayTree position={[-4.05, 0.05, 0.65]} scale={0.98} foliageColor="#4ADE80" tilt={0.05} />
+        <ClayTree position={[-3.35, 0.05, 2.35]} scale={0.82} foliageColor="#22C55E" tilt={-0.06} />
+        <ClayTree position={[3.95, 0.05, 0.9]} scale={0.95} foliageColor="#4ADE80" tilt={-0.04} />
+        <ClayTree position={[3.3, 0.05, 2.65]} scale={0.78} foliageColor="#86EFAC" tilt={0.05} />
 
         {/* Drifting Soft Clouds */}
-        <ClayCloud position={[-8.5, 7.2, -9]} scale={1.15} driftSpeed={0.2} />
-        <ClayCloud position={[7.8, 8.1, -11]} scale={1.3} driftSpeed={0.16} />
-        <ClayCloud position={[0.5, 9.0, -14]} scale={1.0} driftSpeed={0.25} />
+        <ClayCloud position={[-9.5, 8.2, -11]} scale={1.15} driftSpeed={0.2} />
+        <ClayCloud position={[8.8, 8.8, -13]} scale={1.25} driftSpeed={0.16} />
+        <ClayCloud position={[0.5, 10.2, -16]} scale={1.0} driftSpeed={0.25} />
       </Canvas>
 
-      {/* Top Frosted Pill Status Bar */}
-      <div className="pointer-events-none fixed top-4 inset-x-4 z-20 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-2">
-          <button
-            onClick={cycleTimePhase}
-            className="clay-pill flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-bold text-amber-50 hover:scale-105 active:scale-95 transition cursor-pointer"
-          >
-            <Clock className="w-4 h-4 text-amber-300" />
-            <span>
-              {preset.label} ({demoTimeMode ? 'Demo' : 'Real'})
-            </span>
-          </button>
-          <button
-            onClick={toggleBgm}
-            className="clay-pill flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold text-slate-100 hover:scale-105 active:scale-95 transition cursor-pointer"
-          >
-            <Music className={`w-4 h-4 ${bgmEnabled ? 'text-violet-300' : 'text-slate-400'}`} />
-            <span>BGM {bgmEnabled ? 'ON' : 'OFF'}</span>
-          </button>
-          <button
-            onClick={toggleSfx}
-            className="clay-pill flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold text-slate-100 hover:scale-105 active:scale-95 transition cursor-pointer"
-          >
-            {sfxEnabled ? (
-              <Volume2 className="w-4 h-4 text-sky-300" />
-            ) : (
-              <VolumeX className="w-4 h-4 text-slate-400" />
-            )}
-            <span>SFX {sfxEnabled ? 'ON' : 'OFF'}</span>
-          </button>
+      {/* Top HUD + Hero Header stacked cleanly in flow so they NEVER overlap at 360px-1920px */}
+      <div className="pointer-events-none fixed top-0 inset-x-0 z-20 flex flex-col items-center px-3 pt-3 sm:px-4 sm:pt-4 gap-2.5 sm:gap-3">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button
+              onClick={cycleTimePhase}
+              className="clay-pill min-h-[48px] flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-bold text-amber-50 hover:scale-105 active:scale-95 transition cursor-pointer"
+            >
+              <Clock className="w-4 h-4 text-amber-300 shrink-0" />
+              <span className="whitespace-nowrap">
+                {preset.label} ({demoTimeMode ? 'Demo' : 'Real'})
+              </span>
+            </button>
+            <button
+              onClick={toggleBgm}
+              className="clay-pill min-h-[48px] flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-100 hover:scale-105 active:scale-95 transition cursor-pointer"
+            >
+              <Music className={`w-4 h-4 shrink-0 ${bgmEnabled ? 'text-violet-300' : 'text-slate-400'}`} />
+              <span>BGM {bgmEnabled ? 'ON' : 'OFF'}</span>
+            </button>
+            <button
+              onClick={toggleSfx}
+              className="clay-pill min-h-[48px] flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-100 hover:scale-105 active:scale-95 transition cursor-pointer"
+            >
+              {sfxEnabled ? (
+                <Volume2 className="w-4 h-4 text-sky-300 shrink-0" />
+              ) : (
+                <VolumeX className="w-4 h-4 text-slate-400 shrink-0" />
+              )}
+              <span>SFX {sfxEnabled ? 'ON' : 'OFF'}</span>
+            </button>
+          </div>
+
+          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+            <div className="clay-pill min-h-[48px] flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs sm:text-sm font-extrabold text-yellow-300">
+              <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+              <span>{stars}</span>
+            </div>
+            <div className="clay-pill min-h-[48px] flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs sm:text-sm font-extrabold text-amber-300">
+              <Coins className="w-4 h-4 text-amber-400" />
+              <span>{coins}</span>
+            </div>
+          </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2">
-          <div className="clay-pill flex items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold text-yellow-300">
-            <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-            <span>{stars}</span>
-          </div>
-          <div className="clay-pill flex items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold text-amber-300">
-            <Coins className="w-4 h-4 text-amber-400" />
-            <span>{coins}</span>
-          </div>
+        {/* Hero Title in open upper sky band */}
+        <div className="flex flex-col items-center text-center max-w-full">
+          <motion.div
+            initial={{ opacity: 0, y: -14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="clay-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] sm:text-xs font-bold tracking-wide text-amber-200 mb-1.5"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span>THE ZERO PARADOX · KRONIK PULAU MATHLAND</span>
+          </motion.div>
+          <motion.h1
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}
+            className="font-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-amber-50 drop-shadow-[0_6px_18px_rgba(15,23,42,0.65)] leading-none"
+          >
+            MATHLAND 3D
+          </motion.h1>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.18 }}
+            className="mt-2 clay-pill rounded-full px-3.5 sm:px-5 py-1.5 max-w-[94vw] overflow-hidden"
+          >
+            <p className="text-[11px] sm:text-sm font-bold text-amber-50 whitespace-nowrap truncate">
+              Petualangan matematika 3D bersama Si 0: klik Si 0, kapal selam, atau balok angka!
+            </p>
+          </motion.div>
         </div>
       </div>
 
-      {/* Center Hero Title & Prominent Tactile MULAI Pill */}
-      <div className="pointer-events-none fixed inset-x-0 top-16 sm:top-20 z-10 flex flex-col items-center text-center px-4">
-        <motion.div
-          initial={{ opacity: 0, y: -18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55 }}
-          className="clay-pill inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold tracking-wide text-amber-200 mb-3"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-          <span>THE ZERO PARADOX · KRONIK PULAU MATHLAND</span>
-        </motion.div>
-        <motion.h1
-          initial={{ opacity: 0, scale: 0.92 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
-          className="font-display text-5xl sm:text-7xl font-bold tracking-tight text-amber-50 drop-shadow-[0_6px_18px_rgba(15,23,42,0.58)]"
-        >
-          MATHLAND 3D
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="mt-2 max-w-lg text-sm sm:text-base font-bold text-white/95 drop-shadow-[0_2px_8px_rgba(15,23,42,0.7)]"
-        >
-          Petualangan matematika 3D bersama Si 0 — klik Si 0, pohon, awan, atau balok angka di pulau!
-        </motion.p>
-      </div>
-
-      <div className="pointer-events-none fixed inset-x-0 bottom-8 sm:bottom-10 z-20 flex flex-col items-center gap-3 px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 sm:bottom-7 z-20 flex flex-col items-center gap-2.5 px-4">
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
@@ -248,11 +279,14 @@ export function TitleScreen() {
             audioEngine.playSfx('chime');
             setShowGradeModal(true);
           }}
-          className="pointer-events-auto flex items-center gap-3 rounded-full bg-gradient-to-b from-amber-400 to-amber-500 border-2 border-amber-100 px-10 py-4 font-display text-xl sm:text-2xl font-bold text-amber-950 shadow-[0_12px_32px_rgba(245,158,11,0.48)] cursor-pointer"
+          className="pointer-events-auto min-h-[54px] flex items-center gap-3 rounded-full bg-gradient-to-b from-amber-400 to-amber-500 border-2 border-amber-100 px-8 sm:px-10 py-3.5 font-display text-lg sm:text-2xl font-bold text-amber-950 shadow-[0_12px_32px_rgba(245,158,11,0.48)] cursor-pointer"
         >
           <Play className="w-6 h-6 fill-amber-950 text-amber-950" />
           <span>MULAI PETUALANGAN</span>
         </motion.button>
+        <div className="pointer-events-auto">
+          <HoldParentButton variant="pill" />
+        </div>
       </div>
 
       {/* Grade Selection Modal (Kelas 1 / 2 / 3) */}

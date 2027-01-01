@@ -2,6 +2,22 @@ import { create } from 'zustand';
 import initWasm, { MathLandCore } from '../wasm/mathland_core';
 import { audioEngine } from '../systems/audio';
 import { detectRealTimePhase, PHASE_ORDER } from '../systems/dayNight';
+import {
+  createDefaultExtrasState,
+  loadExtrasState,
+  recordCompletedSession,
+  recordTopicAttempt,
+  saveExtrasState,
+  togglePlacedRoomItem,
+  type MathLandExtrasState,
+} from '../systems/extrasStorage';
+import { getStickerById } from '../data/extrasCatalog';
+import {
+  cleanUiText,
+  normalizeHintText,
+  normalizeQuestion,
+  sanitizeValueStrings,
+} from '../utils/questionNormalize';
 import type {
   ActiveDialogueRequest,
   ActiveModal,
@@ -12,6 +28,8 @@ import type {
   DuelState,
   EconomySnapshot,
   MathQuestion,
+  NpcId,
+  QualityMode,
   SessionRewardReport,
   ShopItem,
   StoryScript,
@@ -20,6 +38,20 @@ import type {
 } from '../types/game';
 
 const SAVE_STORAGE_KEY = 'mathland_3d_save_v1';
+const QUALITY_STORAGE_KEY = 'mathland_3d_quality_v1';
+
+function detectDefaultQuality(): QualityMode {
+  if (typeof window === 'undefined') return 'high';
+  try {
+    const saved = window.localStorage.getItem(QUALITY_STORAGE_KEY);
+    if (saved === 'low' || saved === 'high') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  const isMobile =
+    window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768;
+  return isMobile ? 'low' : 'high';
+}
 
 export interface FloatingPopup {
   id: number;
@@ -30,6 +62,7 @@ export interface FloatingPopup {
 
 interface GameStore {
   ready: boolean;
+  bootError: string | null;
   core: MathLandCore | null;
   screen: ActiveScreen;
   activeModal: ActiveModal;
@@ -37,9 +70,10 @@ interface GameStore {
   toast: string | null;
   popups: FloatingPopup[];
 
-  // Atmosphere & Audio
+  // Atmosphere, Performance & Audio
   timePhase: TimePhase;
   demoTimeMode: boolean;
+  qualityMode: QualityMode;
   bgmEnabled: boolean;
   sfxEnabled: boolean;
   hubCameraMode: 'follow' | 'overview';
@@ -57,16 +91,23 @@ interface GameStore {
   solvedCount: number;
   si0Message: string;
   lastAnswerStatus: 'idle' | 'correct' | 'wrong';
+  isTransitioningAnswer: boolean;
   sessionReward: SessionRewardReport | null;
+  lastUnlockedStickerId: string | null;
+
+  // Extras (saved separately under mathland_extras_v1)
+  extras: MathLandExtrasState;
 
   // Duel state
   activeDuel: DuelState | null;
   duelFeedback: string;
   duelVictory: boolean;
   duelAltEndingReady: boolean;
+  duelReaction: { kind: 'idle' | 'correct' | 'wrong'; seq: number };
 
   // Actions
   boot: () => Promise<void>;
+  retryBoot: () => Promise<void>;
   saveToStorage: () => void;
   refreshSnapshot: () => void;
   setScreen: (screen: ActiveScreen) => void;
@@ -76,6 +117,8 @@ interface GameStore {
 
   // Settings & Atmosphere
   cycleTimePhase: () => void;
+  syncRealTimePhase: () => void;
+  toggleQualityMode: () => void;
   toggleBgm: () => void;
   toggleSfx: () => void;
   toggleHubCamera: () => void;
@@ -87,6 +130,7 @@ interface GameStore {
   submitMiniGameAnswer: (answer: number) => SubmitAnswerResponse | null;
   requestMiniGameHint: () => string;
   clearSessionReward: () => void;
+  cancelMiniGameTransition: () => void;
 
   // Shop & Daily Missions
   purchaseShopItem: (itemId: string) => { ok: boolean; message: string };
@@ -99,7 +143,7 @@ interface GameStore {
   setDialogueMode: (mode: 'short' | 'full') => void;
   setArchivistMode: (enabled: boolean) => void;
   completePrologue: () => void;
-  recordNpcTalk: (npcId: string) => void;
+  recordNpcTalk: (npcId: NpcId | string) => void;
   unlockLoreLog: (loreId: string) => boolean;
   makeAct4MoralChoice: (choice: 'repair_fountain' | 'save_for_goal') => {
     ok: boolean;
@@ -111,10 +155,22 @@ interface GameStore {
   submitDuelAnswer: (answer: number) => DuelOutcome | null;
   triggerDuelBurst: () => DuelOutcome | null;
   requestDuelHint: () => string;
+
+  // Kamar Si 0, Pet & Sticker Album
+  toggleRoomPlacement: (itemId: string) => { ok: boolean; placed: boolean; message: string };
+  patRoomPet: () => void;
 }
 
 let popupSeq = 1;
 let toastTimer: number | null = null;
+let miniGameNextQuestionTimer: number | null = null;
+
+function clearNextQuestionTimer(): void {
+  if (miniGameNextQuestionTimer !== null) {
+    window.clearTimeout(miniGameNextQuestionTimer);
+    miniGameNextQuestionTimer = null;
+  }
+}
 
 function todayIso(): string {
   const d = new Date();
@@ -126,6 +182,7 @@ function todayIso(): string {
 
 export const useGameStore = create<GameStore>((set, get) => ({
   ready: false,
+  bootError: null,
   core: null,
   screen: 'title',
   activeModal: null,
@@ -135,6 +192,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   timePhase: detectRealTimePhase(),
   demoTimeMode: false,
+  qualityMode: detectDefaultQuality(),
   bgmEnabled: true,
   sfxEnabled: true,
   hubCameraMode: 'follow',
@@ -150,59 +208,112 @@ export const useGameStore = create<GameStore>((set, get) => ({
   solvedCount: 0,
   si0Message: '',
   lastAnswerStatus: 'idle',
+  isTransitioningAnswer: false,
   sessionReward: null,
+  lastUnlockedStickerId: null,
+  extras: createDefaultExtrasState(),
 
   activeDuel: null,
   duelFeedback: '',
   duelVictory: false,
   duelAltEndingReady: false,
+  duelReaction: { kind: 'idle', seq: 0 },
 
   boot: async () => {
     if (get().ready) return;
-    await initWasm();
-    const core = new MathLandCore();
-    core.init_seed(Date.now());
-
-    // Restore persisted save from localStorage
+    set({ bootError: null });
     try {
-      const saved = window.localStorage.getItem(SAVE_STORAGE_KEY);
-      if (saved) {
-        core.import_save_json(saved);
+      await initWasm();
+      const core = new MathLandCore();
+      core.init_seed(Date.now());
+
+      // Restore persisted save from localStorage
+      try {
+        const saved = window.localStorage.getItem(SAVE_STORAGE_KEY);
+        if (saved) {
+          core.import_save_json(saved);
+        }
+      } catch {
+        // Ignore private-browsing storage errors
       }
-    } catch {
-      // Ignore private-browsing storage errors
+
+      const phase = detectRealTimePhase();
+      core.set_night_context(phase === 'night');
+      core.sync_daily_date(todayIso());
+
+      const snapshot = sanitizeValueStrings(
+        JSON.parse(core.get_economy_snapshot_json()) as EconomySnapshot
+      );
+      const shopCatalog = sanitizeValueStrings(
+        JSON.parse(core.get_shop_catalog_json()) as ShopItem[]
+      );
+      const districtsRaw = sanitizeValueStrings(
+        JSON.parse(core.get_minigames_schema_json()) as {
+          districts?: Array<Omit<DistrictMeta, 'minigames'>>;
+          minigames?: Array<{
+            id: string;
+            district_id: DistrictSlug;
+            title: string;
+            indonesian_subtitle?: string;
+            core_mechanic?: string;
+          }>;
+        }
+      );
+      const storyScript = sanitizeValueStrings(
+        JSON.parse(core.get_story_script_json()) as StoryScript
+      );
+
+      const districts: DistrictMeta[] = (districtsRaw.districts ?? []).map((d) => ({
+        ...d,
+        primary_hex: d.primary_hex ?? d.palette?.primary_hex,
+        secondary_hex: d.secondary_hex ?? d.palette?.secondary_hex,
+        minigames: (districtsRaw.minigames ?? [])
+          .filter((g) => g.district_id === d.id)
+          .map((g) => ({
+            ...g,
+            name: g.title,
+            short_tagline: g.indonesian_subtitle,
+            description: g.core_mechanic,
+            district_slug: g.district_id,
+          })),
+      }));
+
+      const bgmEnabled = snapshot.preferences?.bgm_enabled ?? true;
+      const sfxEnabled = snapshot.preferences?.sfx_enabled ?? true;
+      audioEngine.setBgmEnabled(bgmEnabled);
+      audioEngine.setSfxEnabled(sfxEnabled);
+      audioEngine.setTimePhase(phase);
+
+      const extras = loadExtrasState();
+
+      set({
+        ready: true,
+        bootError: null,
+        core,
+        timePhase: phase,
+        bgmEnabled,
+        sfxEnabled,
+        snapshot,
+        shopCatalog,
+        districts,
+        storyScript,
+        extras,
+      });
+
+      get().saveToStorage();
+    } catch (err) {
+      console.error('[MathLand 3D] Gagal memuat inti game:', err);
+      set({
+        ready: false,
+        bootError:
+          'File mesin permainan gagal dimuat. Periksa koneksi internetmu lalu klik "Coba lagi".',
+      });
     }
+  },
 
-    const phase = detectRealTimePhase();
-    core.set_night_context(phase === 'night');
-    core.sync_daily_date(todayIso());
-
-    const snapshot = JSON.parse(core.get_economy_snapshot_json()) as EconomySnapshot;
-    const shopCatalog = JSON.parse(core.get_shop_catalog_json()) as ShopItem[];
-    const districtsRaw = JSON.parse(core.get_minigames_schema_json()) as {
-      districts?: DistrictMeta[];
-    };
-    const storyScript = JSON.parse(core.get_story_script_json()) as StoryScript;
-
-    const bgmEnabled = snapshot.preferences?.bgm_enabled ?? true;
-    const sfxEnabled = snapshot.preferences?.sfx_enabled ?? true;
-    audioEngine.setBgmEnabled(bgmEnabled);
-    audioEngine.setSfxEnabled(sfxEnabled);
-    audioEngine.setTimePhase(phase);
-
-    set({
-      ready: true,
-      core,
-      timePhase: phase,
-      bgmEnabled,
-      sfxEnabled,
-      snapshot,
-      shopCatalog,
-      districts: districtsRaw.districts ?? [],
-      storyScript,
-    });
-
-    get().saveToStorage();
+  retryBoot: async () => {
+    set({ ready: false, bootError: null });
+    await get().boot();
   },
 
   saveToStorage: () => {
@@ -218,13 +329,22 @@ export const useGameStore = create<GameStore>((set, get) => ({
   refreshSnapshot: () => {
     const core = get().core;
     if (!core) return;
-    const snapshot = JSON.parse(core.get_economy_snapshot_json()) as EconomySnapshot;
+    const snapshot = sanitizeValueStrings(
+      JSON.parse(core.get_economy_snapshot_json()) as EconomySnapshot
+    );
     set({ snapshot });
   },
 
   setScreen: (screen) => {
     audioEngine.unlock();
-    set({ screen, activeModal: null });
+    clearNextQuestionTimer();
+    audioEngine.stopSpeech();
+    set({
+      screen,
+      activeModal: null,
+      activeDialogue: null,
+      isTransitioningAnswer: false,
+    });
   },
 
   openModal: (modal) => {
@@ -265,6 +385,27 @@ export const useGameStore = create<GameStore>((set, get) => ({
     audioEngine.setTimePhase(nextPhase);
     core?.set_night_context(nextPhase === 'night');
     set({ timePhase: nextPhase, demoTimeMode: nextDemo });
+  },
+
+  syncRealTimePhase: () => {
+    if (get().demoTimeMode) return;
+    const nextPhase = detectRealTimePhase();
+    if (nextPhase !== get().timePhase) {
+      audioEngine.setTimePhase(nextPhase);
+      get().core?.set_night_context(nextPhase === 'night');
+      set({ timePhase: nextPhase });
+    }
+  },
+
+  toggleQualityMode: () => {
+    audioEngine.playSfx('pop');
+    const next: QualityMode = get().qualityMode === 'high' ? 'low' : 'high';
+    try {
+      window.localStorage.setItem(QUALITY_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+    set({ qualityMode: next });
   },
 
   toggleBgm: () => {
@@ -316,6 +457,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   startMiniGame: (minigameId, districtSlug) => {
     const core = get().core;
     if (!core) return;
+    clearNextQuestionTimer();
     audioEngine.unlock();
     audioEngine.playSfx('pop');
     core.set_night_context(get().timePhase === 'night');
@@ -324,25 +466,30 @@ export const useGameStore = create<GameStore>((set, get) => ({
       question: MathQuestion | null;
     };
     if (!resp.ok || !resp.question) return;
+    const question = normalizeQuestion(resp.question);
     set({
       screen: 'minigame',
       activeModal: null,
+      activeDialogue: null,
       activeMiniGameId: minigameId,
       activeDistrictSlug: districtSlug,
-      currentQuestion: resp.question,
+      currentQuestion: question,
       solvedCount: 0,
       si0Message: 'Ayo kerjakan pelan-pelan bersama Si 0! Klik Petunjuk jika butuh bantuan.',
       lastAnswerStatus: 'idle',
+      isTransitioningAnswer: false,
       sessionReward: null,
+      lastUnlockedStickerId: null,
     });
-    if (resp.question.auto_tts) {
-      audioEngine.speakText(resp.question.tts_text);
+    if (question.auto_tts) {
+      audioEngine.speakText(question.tts_text);
     }
   },
 
   submitMiniGameAnswer: (answer) => {
     const core = get().core;
-    if (!core) return null;
+    if (!core || get().isTransitioningAnswer || get().sessionReward) return null;
+    const currentId = get().currentQuestion?.minigame_id ?? get().activeMiniGameId;
     const resp = JSON.parse(core.submit_answer(answer)) as SubmitAnswerResponse;
     if (!resp.ok || !resp.evaluation) return resp;
 
@@ -356,27 +503,73 @@ export const useGameStore = create<GameStore>((set, get) => ({
     get().refreshSnapshot();
     get().saveToStorage();
 
+    // Catat percobaan topik ke mathland_extras_v1 (lokal perangkat)
+    let nextExtras = recordTopicAttempt(get().extras, currentId, ev.is_correct);
+    let newlyUnlockedStickerId: string | null = null;
+
     if (ev.is_correct) {
       const nextSolved = get().solvedCount + 1;
       set({
         solvedCount: nextSolved,
         lastAnswerStatus: 'correct',
-        si0Message: ev.mascot_message || 'Hebat sekali!',
+        si0Message: cleanUiText(ev.mascot_message || 'Hebat sekali!'),
       });
 
       if (ev.session_finished && resp.session_reward) {
+        clearNextQuestionTimer();
         audioEngine.playSfx('fanfare');
-        set({ sessionReward: resp.session_reward });
+        const sessionOutcome = recordCompletedSession(
+          nextExtras,
+          resp.session_reward.minigame_id || currentId || 'math_builder',
+          resp.session_reward.stars_earned
+        );
+        nextExtras = sessionOutcome.nextState;
+        newlyUnlockedStickerId = sessionOutcome.newlyUnlockedStickerId;
+        saveExtrasState(nextExtras);
+
+        const stickerObj = getStickerById(newlyUnlockedStickerId);
+        if (stickerObj) {
+          get().pushPopup(`Stiker Baru: ${stickerObj.name}`, stickerObj.accentColor, 'star');
+        }
+        if (sessionOutcome.grewPetStage) {
+          get().showToast('Tuki di Kamar Si 0 bertumbuh ke tahap baru!');
+        }
+
+        set({
+          extras: nextExtras,
+          sessionReward: sanitizeValueStrings(resp.session_reward),
+          lastUnlockedStickerId: newlyUnlockedStickerId,
+          isTransitioningAnswer: false,
+        });
       } else if (resp.next_question) {
-        const nextQ = resp.next_question;
-        window.setTimeout(() => {
-          set({ currentQuestion: nextQ, lastAnswerStatus: 'idle' });
+        saveExtrasState(nextExtras);
+        const nextQ = normalizeQuestion(resp.next_question);
+        set({ extras: nextExtras, isTransitioningAnswer: true });
+        clearNextQuestionTimer();
+        miniGameNextQuestionTimer = window.setTimeout(() => {
+          miniGameNextQuestionTimer = null;
+          set({
+            currentQuestion: nextQ,
+            lastAnswerStatus: 'idle',
+            isTransitioningAnswer: false,
+          });
           if (nextQ.auto_tts) audioEngine.speakText(nextQ.tts_text);
         }, 620);
+      } else {
+        saveExtrasState(nextExtras);
+        set({ extras: nextExtras });
       }
     } else {
-      const hintLine = ev.hint_text ? `${ev.mascot_message} Petunjuk: ${ev.hint_text}` : ev.mascot_message;
+      saveExtrasState(nextExtras);
+      const safeHint = ev.hint_text
+        ? normalizeHintText(currentId, ev.hint_text)
+        : null;
+      const mascotMsg = cleanUiText(ev.mascot_message || '');
+      const hintLine = safeHint
+        ? `${mascotMsg} Petunjuk: ${safeHint}`
+        : mascotMsg;
       set({
+        extras: nextExtras,
         lastAnswerStatus: 'wrong',
         si0Message: hintLine || 'Tidak apa-apa, ayo coba lagi pelan-pelan bersama Si 0!',
       });
@@ -386,8 +579,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   requestMiniGameHint: () => {
     const core = get().core;
-    if (!core) return '';
-    const hint = core.request_hint();
+    if (!core || get().isTransitioningAnswer) return '';
+    const rawHint = core.request_hint();
+    const currentId = get().currentQuestion?.minigame_id ?? get().activeMiniGameId;
+    const hint = rawHint ? normalizeHintText(currentId, rawHint) : '';
     audioEngine.playSfx('pop');
     if (hint) {
       set({ si0Message: `Petunjuk Si 0: ${hint}`, lastAnswerStatus: 'wrong' });
@@ -395,7 +590,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     return hint;
   },
 
-  clearSessionReward: () => set({ sessionReward: null }),
+  clearSessionReward: () => set({ sessionReward: null, lastUnlockedStickerId: null }),
+
+  cancelMiniGameTransition: () => {
+    clearNextQuestionTimer();
+    set({ isTransitioningAnswer: false });
+  },
 
   purchaseShopItem: (itemId) => {
     const core = get().core;
@@ -466,6 +666,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   closeDialogue: () => {
+    audioEngine.stopSpeech();
     set({ activeDialogue: null });
   },
 
@@ -519,6 +720,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
   makeAct4MoralChoice: (choice) => {
     const core = get().core;
     if (!core) return { ok: false };
+    const currentChoice = get().snapshot?.story?.act4_moral_choice ?? 'undecided';
+    if (currentChoice !== 'undecided') {
+      return {
+        ok: false,
+        message: 'Pilihan moral Babak IV sudah ditentukan sebelumnya.',
+      };
+    }
     const resp = JSON.parse(core.make_act4_moral_choice(choice)) as {
       ok: boolean;
       dialogue_key?: string;
@@ -566,10 +774,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
       screen: 'duel',
       activeModal: null,
       activeDialogue: null,
-      activeDuel: resp.duel,
+      activeDuel: {
+        ...resp.duel,
+        current_question: normalizeQuestion(resp.duel.current_question),
+      },
       duelFeedback: 'Si 0: Jawab soal dengan tenang untuk mengisi Harmoni 100%!',
       duelVictory: false,
       duelAltEndingReady: false,
+      duelReaction: { kind: 'idle', seq: 0 },
     });
   },
 
@@ -577,6 +789,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const core = get().core;
     const prevDuel = get().activeDuel;
     if (!core || !prevDuel) return null;
+    const prevGameId = prevDuel.current_question?.minigame_id;
     const resp = JSON.parse(core.submit_duel_answer(answer)) as {
       ok: boolean;
       outcome?: DuelOutcome;
@@ -593,23 +806,35 @@ export const useGameStore = create<GameStore>((set, get) => ({
     get().refreshSnapshot();
     get().saveToStorage();
 
+    const safeHint = out.hint_text
+      ? normalizeHintText(prevGameId, out.hint_text)
+      : null;
+
     set({
       activeDuel: {
         ...prevDuel,
+        opponent_name: cleanUiText(prevDuel.opponent_name),
+        opponent_title: cleanUiText(prevDuel.opponent_title),
         harmony_percent: out.harmony_percent,
         current_phase: out.current_phase,
         total_phases: out.total_phases,
         streak: out.streak,
         crystal_burst_ready: out.crystal_burst_ready,
-        current_question: out.next_question ?? prevDuel.current_question,
+        current_question: out.next_question
+          ? normalizeQuestion(out.next_question)
+          : prevDuel.current_question,
       },
-      duelFeedback: out.hint_text
-        ? `${out.feedback_message} Petunjuk: ${out.hint_text}`
-        : out.feedback_message,
+      duelFeedback: safeHint
+        ? `${cleanUiText(out.feedback_message)} Petunjuk: ${safeHint}`
+        : cleanUiText(out.feedback_message),
       duelVictory: out.victory,
       duelAltEndingReady: Boolean(
         resp.alternate_ending_unlocked && prevDuel.duel_id === 'absolute_null'
       ),
+      duelReaction: {
+        kind: out.is_correct ? 'correct' : 'wrong',
+        seq: get().duelReaction.seq + 1,
+      },
     });
 
     if (out.victory && out.post_duel_dialogue_key) {
@@ -643,13 +868,19 @@ export const useGameStore = create<GameStore>((set, get) => ({
         total_phases: out.total_phases,
         streak: out.streak,
         crystal_burst_ready: out.crystal_burst_ready,
-        current_question: out.next_question ?? prevDuel.current_question,
+        current_question: out.next_question
+          ? normalizeQuestion(out.next_question)
+          : prevDuel.current_question,
       },
-      duelFeedback: out.feedback_message,
+      duelFeedback: cleanUiText(out.feedback_message),
       duelVictory: out.victory,
       duelAltEndingReady: Boolean(
         resp.alternate_ending_unlocked && prevDuel.duel_id === 'absolute_null'
       ),
+      duelReaction: {
+        kind: 'correct',
+        seq: get().duelReaction.seq + 1,
+      },
     });
     if (out.victory && out.post_duel_dialogue_key) {
       get().playDialogue({ key: out.post_duel_dialogue_key });
@@ -660,11 +891,43 @@ export const useGameStore = create<GameStore>((set, get) => ({
   requestDuelHint: () => {
     const core = get().core;
     if (!core) return '';
-    const hint = core.request_duel_hint();
+    const rawHint = core.request_duel_hint();
+    const currentId = get().activeDuel?.current_question?.minigame_id;
+    const hint = rawHint ? normalizeHintText(currentId, rawHint) : '';
     audioEngine.playSfx('pop');
     if (hint) {
       set({ duelFeedback: `Petunjuk Si 0: ${hint}` });
     }
     return hint;
+  },
+
+  toggleRoomPlacement: (itemId) => {
+    const owned = get().snapshot?.owned_items ?? [];
+    if (!owned.includes(itemId)) {
+      audioEngine.playSfx('plop');
+      return { ok: false, placed: false, message: 'Beli barang ini di MathMart terlebih dahulu.' };
+    }
+    const nextExtras = togglePlacedRoomItem(get().extras, itemId, owned);
+    saveExtrasState(nextExtras);
+    const placed = nextExtras.roomPlacedItemIds.includes(itemId);
+    audioEngine.playSfx(placed ? 'sparkle' : 'pop');
+    set({ extras: nextExtras });
+    return {
+      ok: true,
+      placed,
+      message: placed ? 'Barang dipasang di Kamar Si 0.' : 'Barang disimpan kembali ke kotak.',
+    };
+  },
+
+  patRoomPet: () => {
+    audioEngine.unlock();
+    audioEngine.playSfx('chime');
+    const prev = get().extras;
+    const nextExtras: MathLandExtrasState = {
+      ...prev,
+      petPatCount: prev.petPatCount + 1,
+    };
+    saveExtrasState(nextExtras);
+    set({ extras: nextExtras });
   },
 }));

@@ -10,17 +10,50 @@ import { MathMartModal } from './components/modals/MathMartModal';
 import { DialogueOverlay } from './components/modals/DialogueOverlay';
 import { ChronicleBookModal } from './components/modals/ChronicleBookModal';
 import { QuestLogModal } from './components/modals/QuestLogModal';
+import { SettingsModal } from './components/modals/SettingsModal';
+import { CollectionRoomModal } from './components/modals/CollectionRoomModal';
+import { ParentDashboardModal } from './components/modals/ParentDashboardModal';
 
 export default function App() {
   const ready = useGameStore((s) => s.ready);
+  const bootError = useGameStore((s) => s.bootError);
   const screen = useGameStore((s) => s.screen);
   const toast = useGameStore((s) => s.toast);
   const popups = useGameStore((s) => s.popups);
   const boot = useGameStore((s) => s.boot);
+  const retryBoot = useGameStore((s) => s.retryBoot);
+  const syncRealTimePhase = useGameStore((s) => s.syncRealTimePhase);
 
   useEffect(() => {
     void boot();
   }, [boot]);
+
+  // Refresh Real-mode time phase every minute
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      syncRealTimePhase();
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [syncRealTimePhase]);
+
+  if (bootError) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-sky-700 to-indigo-950 text-amber-50 gap-4 px-6 text-center">
+        <p className="font-display text-2xl sm:text-3xl font-bold text-amber-300">
+          Gagal Menyiapkan Pulau MathLand 3D
+        </p>
+        <p className="max-w-md text-sm sm:text-base font-semibold text-sky-100/90">
+          {bootError}
+        </p>
+        <button
+          onClick={() => void retryBoot()}
+          className="rounded-full bg-amber-400 hover:bg-amber-300 text-amber-950 font-display text-lg font-bold px-7 py-2.5 shadow-lg cursor-pointer transition hover:scale-105 active:scale-95"
+        >
+          Coba lagi
+        </button>
+      </div>
+    );
+  }
 
   if (!ready) {
     return (
@@ -42,6 +75,9 @@ export default function App() {
       <MathMartModal />
       <ChronicleBookModal />
       <QuestLogModal />
+      <SettingsModal />
+      <CollectionRoomModal />
+      <ParentDashboardModal />
       <DialogueOverlay />
 
       {/* Toast Notification Pill */}

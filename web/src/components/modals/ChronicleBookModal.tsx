@@ -3,13 +3,13 @@ import { BookOpen, Gem, Lock, Sparkles, X } from 'lucide-react';
 import { useGameStore } from '../../store/useGameStore';
 
 const ACT_LABELS: Record<string, string> = {
-  prologue: 'Prolog — Hari Ketika Nol Dihapus',
-  act1: 'Act I — Harga dari Sebuah Nilai (Desa Angka)',
-  act2: 'Act II — Timbangan yang Palsu (Menara Logika)',
-  act3: 'Act III — Waktu yang Berhenti di 00:00 (Teluk Geometri)',
-  act4: 'Act IV — Ekonomi yang Retak (Pasar Dunia Nyata)',
-  epilogue: 'Act V / Epilog — Titik Pusat (Absolute Null)',
-  post_game: 'Festival MathLand — Mode Arsiparis Terbuka!',
+  prologue: 'Prolog: Hari Ketika Nol Dihapus',
+  act1: 'Act I: Harga dari Sebuah Nilai (Desa Angka)',
+  act2: 'Act II: Timbangan yang Palsu (Menara Logika)',
+  act3: 'Act III: Waktu yang Berhenti di 00:00 (Teluk Geometri)',
+  act4: 'Act IV: Ekonomi yang Retak (Pasar Dunia Nyata)',
+  epilogue: 'Act V / Epilog: Titik Pusat (Absolute Null)',
+  post_game: 'Festival MathLand: Mode Arsiparis Terbuka!',
 };
 
 const CRYSTALS = [
@@ -131,7 +131,7 @@ export function ChronicleBookModal() {
                     <div className="font-display text-sm sm:text-base font-bold text-slate-900">
                       {open
                         ? `${log.title} (${log.source})`
-                        : `Catatan #${String(log.number).padStart(2, '0')} — Terkunci`}
+                        : `Catatan #${String(log.number).padStart(2, '0')}: Terkunci`}
                     </div>
                     <p className="mt-1 text-xs font-semibold text-slate-600 leading-relaxed">
                       {open ? log.archive_text : `Petunjuk: ${log.unlock_hint}`}

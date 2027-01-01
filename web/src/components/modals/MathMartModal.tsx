@@ -84,7 +84,7 @@ export function MathMartModal() {
                 <Store className="w-6 h-6 text-orange-600" />
               </div>
               <h2 className="font-display text-2xl font-bold text-amber-950">
-                MathMart — Kios Si 0
+                MathMart: Kios Si 0
               </h2>
             </div>
 
@@ -290,8 +290,8 @@ export function MathMartModal() {
                     key={`${v.code}-${idx}`}
                     className="rounded-xl bg-emerald-50 border border-emerald-300 px-3.5 py-2 text-xs font-bold text-emerald-900"
                   >
-                    {v.item_name} — Kode: <span className="font-mono font-extrabold">{v.code}</span>{' '}
-                    ({v.issued_date})
+                    {v.item_name} (Kode: <span className="font-mono font-extrabold">{v.code}</span>,{' '}
+                    {v.issued_date})
                   </div>
                 ))}
               </div>

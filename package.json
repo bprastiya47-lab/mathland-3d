@@ -1,0 +1,14 @@
+{
+  "name": "mathland-3d",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=mathland-3d-web",
+    "build": "npm run build --workspace=mathland-3d-web",
+    "preview": "npm run preview --workspace=mathland-3d-web",
+    "lint": "npm run lint --workspace=mathland-3d-web"
+  }
+}

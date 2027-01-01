@@ -1,16 +1,22 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Award, Coins, Map, RotateCcw, Star } from 'lucide-react';
+import { Award, BookImage, Coins, Map, RotateCcw, Star } from 'lucide-react';
+import { getStickerById } from '../../data/extrasCatalog';
+import { StickerIllustration } from '../ui/StickerIllustration';
 import { useGameStore } from '../../store/useGameStore';
 
 export function RewardModal() {
   const report = useGameStore((s) => s.sessionReward);
+  const lastUnlockedStickerId = useGameStore((s) => s.lastUnlockedStickerId);
   const activeMiniGameId = useGameStore((s) => s.activeMiniGameId);
   const activeDistrictSlug = useGameStore((s) => s.activeDistrictSlug);
   const startMiniGame = useGameStore((s) => s.startMiniGame);
   const clearSessionReward = useGameStore((s) => s.clearSessionReward);
   const setScreen = useGameStore((s) => s.setScreen);
+  const openModal = useGameStore((s) => s.openModal);
 
   if (!report) return null;
+
+  const newSticker = getStickerById(lastUnlockedStickerId);
 
   const stars = Math.max(0, Math.min(3, report.stars_earned));
   const headline =
@@ -72,6 +78,25 @@ export function RewardModal() {
             </p>
           </div>
 
+          {newSticker && (
+            <div
+              className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-amber-300 px-3.5 py-2.5 text-left"
+              style={{ backgroundColor: newSticker.bgTint }}
+            >
+              <div className="w-12 h-12 rounded-xl bg-white/90 border border-amber-200 flex items-center justify-center shrink-0">
+                <StickerIllustration stickerId={newSticker.id} className="w-10 h-10" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-extrabold text-amber-800">
+                  Stiker Baru Terbuka (#{String(newSticker.order).padStart(2, '0')})
+                </div>
+                <div className="font-display text-sm font-bold text-slate-900 truncate">
+                  {newSticker.name}
+                </div>
+              </div>
+            </div>
+          )}
+
           {report.newly_unlocked_badges.length > 0 && (
             <div className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-emerald-50 border border-emerald-300 px-3.5 py-2 text-xs font-extrabold text-emerald-800">
               <Award className="w-4 h-4 shrink-0" />
@@ -79,12 +104,12 @@ export function RewardModal() {
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
             <button
               onClick={() => {
                 if (activeMiniGameId) startMiniGame(activeMiniGameId, activeDistrictSlug);
               }}
-              className="flex items-center gap-2 rounded-full bg-amber-500 hover:bg-amber-400 text-amber-950 px-6 py-3 font-display text-base font-bold shadow-lg cursor-pointer transition"
+              className="flex items-center gap-2 rounded-full bg-amber-500 hover:bg-amber-400 text-amber-950 px-5 py-3 font-display text-base font-bold shadow-lg cursor-pointer transition"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Main Lagi</span>
@@ -93,11 +118,22 @@ export function RewardModal() {
               onClick={() => {
                 clearSessionReward();
                 setScreen('hub');
+                openModal('album');
               }}
-              className="flex items-center gap-2 rounded-full bg-slate-800 hover:bg-slate-700 text-white px-6 py-3 font-display text-base font-bold shadow cursor-pointer transition"
+              className="flex items-center gap-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-emerald-950 px-5 py-3 font-display text-base font-bold shadow cursor-pointer transition"
+            >
+              <BookImage className="w-4 h-4" />
+              <span>Album Stiker</span>
+            </button>
+            <button
+              onClick={() => {
+                clearSessionReward();
+                setScreen('hub');
+              }}
+              className="flex items-center gap-2 rounded-full bg-slate-800 hover:bg-slate-700 text-white px-5 py-3 font-display text-base font-bold shadow cursor-pointer transition"
             >
               <Map className="w-4 h-4" />
-              <span>Kembali ke Peta</span>
+              <span>Ke Peta</span>
             </button>
           </div>
         </motion.div>
